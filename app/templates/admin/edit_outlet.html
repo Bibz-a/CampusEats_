@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf %}
+{% block title %}Edit {{ outlet.name }}{% endblock %}
+{% block content %}
+<div class="auth-wrap" style="max-width:560px">
+  <a class="meta d-inline-block mb-2" href="{{ url_for('admin.outlets') }}">← Outlets</a>
+  <h1 class="mb-4">Edit outlet</h1>
+  <form method="post" class="panel" novalidate>
+    {{ csrf() }}
+    {% include "admin/_outlet_form.html" %}
+    <button class="btn btn-primary w-100" type="submit">Save</button>
+  </form>
+</div>
+{% endblock %}

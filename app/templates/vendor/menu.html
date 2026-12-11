@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf, empty %}
+{% block title %}Menu{% endblock %}
+{% block content %}
+<div class="page-head"><h1>Menu</h1></div>
+<div class="row g-4">
+  <div class="col-lg-8">
+    {% if items %}
+    <div class="panel table-wrap">
+      <table class="table">
+        <thead><tr><th>Item</th><th>Category</th><th>Price</th><th>Status</th><th><span class="visually-hidden">Actions</span></th></tr></thead>
+        <tbody>
+        {% for item in items %}
+          <tr>
+            <td><div class="menu-row-name">
+              {% if item.image_url %}<img class="menu-thumb" src="{{ item.image_url }}" alt="" width="44" height="44">
+              {% else %}<a class="menu-thumb is-empty" href="{{ url_for('vendor.edit_item', item_id=item.item_id) }}#photo-{{ item.item_id }}" title="Add a photo"><span class="visually-hidden">Add a photo for {{ item.name }}</span>+</a>{% endif %}
+              <span><strong>{{ item.name }}</strong>{% if item.is_sick_food %} <span class="tag tag-sick">Light meal</span>{% endif %}</span>
+            </div></td>
+            <td>{{ item.category }}</td>
+            <td class="price">{{ item.price|pkr }}</td>
+            <td>
+              <form method="post" action="{{ url_for('vendor.toggle_item', item_id=item.item_id) }}">{{ csrf() }}
+                <button class="btn btn-sm {{ 'btn-yellow' if item.is_available else 'btn-outline-danger' }}" type="submit"
+                  aria-label="{{ item.name }} is {{ 'Available' if item.is_available else 'Unavailable' }}. Click to change.">
+                  {{ "Available" if item.is_available else "Unavailable" }}</button>
+              </form>
+            </td>
+            <td class="text-end text-nowrap">
+              <a class="btn btn-outline-primary btn-sm" href="{{ url_for('vendor.edit_item', item_id=item.item_id) }}">Edit</a>
+              <form method="post" action="{{ url_for('vendor.remove_item', item_id=item.item_id) }}" class="d-inline" data-confirm="Remove {{ item.name }} from the menu?">
+                {{ csrf() }}<button class="btn btn-link btn-sm text-danger" type="submit">Remove</button>
+              </form>
+            </td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+      {{ empty("No menu items yet. Add your first one.") }}
+    {% endif %}
+  </div>
+  <div class="col-lg-4">
+    <form method="post" class="panel" enctype="multipart/form-data" novalidate>
+      {{ csrf() }}
+      <h2 class="h3 mb-3">Add item</h2>
+      {% include "vendor/_item_form.html" %}
+      <button class="btn btn-primary w-100" type="submit">Add to menu</button>
+    </form>
+  </div>
+</div>
+{% endblock %}

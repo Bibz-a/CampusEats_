@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf, field, select, empty %}
+{% block title %}Accounts{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>Accounts</h1>
+  <nav class="d-flex gap-1 flex-wrap" aria-label="Filter by role">
+    {% for value, label in [(none, "All"), ("student", "Students"), ("vendor", "Vendors"), ("rider", "Riders"), ("admin", "Admins")] %}
+      <a class="btn btn-sm {{ 'btn-primary' if role_filter == value else 'btn-outline-primary' }}" href="{{ url_for('admin.accounts', role=value) }}">{{ label }}</a>
+    {% endfor %}
+  </nav>
+</div>
+<div class="row g-4">
+  <div class="col-lg-8">
+    {% if users %}
+    <div class="panel table-wrap">
+      <table class="table">
+        <thead><tr><th>Name</th><th>Role</th><th>Outlet</th><th>Contact</th><th>Status</th><th></th></tr></thead>
+        <tbody>
+          {% for u in users %}
+            <tr>
+              <td><strong>{{ u.name }}</strong>{% if u.reg_no %}<div class="meta">{{ u.reg_no }}</div>{% endif %}</td>
+              <td>{{ u.role_label }}</td>
+              <td>{{ u.outlet.name if u.outlet else "—" }}</td>
+              <td class="small">{{ u.email }}<div class="meta">{{ u.phone }}</div></td>
+              <td>{% if u.is_active %}<span class="status status-resolved">Active</span>{% else %}<span class="status status-rejected">Deactivated</span>{% endif %}</td>
+              <td class="text-end">
+                {% if u.user_id != current_user.user_id %}
+                <form method="post" action="{{ url_for('admin.toggle_account', user_id=u.user_id, role=role_filter) }}"
+                  data-confirm="{{ 'Deactivate' if u.is_active else 'Reactivate' }} {{ u.name }}?">
+                  {{ csrf() }}<button class="btn btn-sm {{ 'btn-outline-danger' if u.is_active else 'btn-outline-primary' }}" type="submit">{{ "Deactivate" if u.is_active else "Reactivate" }}</button></form>
+                {% endif %}
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}{{ empty("No accounts match.") }}{% endif %}
+  </div>
+  <div class="col-lg-4">
+    <form method="post" class="panel" novalidate>
+      {{ csrf() }}
+      <h2 class="h3 mb-3">New staff account</h2>
+      {{ select(form, "role", "Role", [("vendor", "Vendor"), ("rider", "Rider")]) }}
+      {% set outlet_opts = [] %}{% for o in outlets %}{% set _ = outlet_opts.append((o.outlet_id, o.name)) %}{% endfor %}
+      {{ select(form, "outlet_id", "Outlet", outlet_opts) }}
+      {{ field(form, "name", "Name", maxlength=100) }}
+      {{ field(form, "email", "Email", type="email", maxlength=120) }}
+      {{ field(form, "phone", "Mobile number", type="tel", placeholder="03001234567", maxlength=13) }}
+      {{ field(form, "password", "Temporary password", type="password", help="At least 8 characters. Share it with the staff member in person.", attrs='autocomplete="new-password"') }}
+      <button class="btn btn-primary w-100" type="submit">Create account</button>
+    </form>
+  </div>
+</div>
+{% endblock %}

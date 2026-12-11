@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf, outlet_state, empty %}
+{% block title %}Outlets{% endblock %}
+{% block content %}
+<div class="page-head"><h1>Outlets</h1></div>
+<div class="row g-4">
+  <div class="col-lg-8">
+    {% if outlets %}
+    <div class="panel table-wrap">
+      <table class="table">
+        <thead><tr><th>Outlet</th><th>Hours</th><th>Delivery</th><th>Staff</th><th>State</th><th></th></tr></thead>
+        <tbody>
+          {% for o in outlets %}
+            <tr>
+              <td><strong>{{ o.name }}</strong>{% if o.location %}<div class="meta">{{ o.location }}</div>{% endif %}</td>
+              <td class="mono small">{{ o.hours_label }}</td>
+              <td class="mono">{{ o.delivery_charge|pkr }}</td>
+              <td class="small">{{ o.staff|selectattr("role", "equalto", "vendor")|list|length }} vendor · {{ o.staff|selectattr("role", "equalto", "rider")|list|length }} rider</td>
+              <td>{% if o.is_active %}{{ outlet_state(o) }}{% else %}<span class="state state-closed">Hidden</span>{% endif %}</td>
+              <td class="text-end text-nowrap">
+                <a class="btn btn-outline-primary btn-sm" href="{{ url_for('admin.edit_outlet', outlet_id=o.outlet_id) }}">Edit</a>
+                <form method="post" action="{{ url_for('admin.toggle_outlet', outlet_id=o.outlet_id) }}" class="d-inline"
+                  data-confirm="{{ 'Hide' if o.is_active else 'Show' }} {{ o.name }} {{ 'from' if o.is_active else 'in' }} the marketplace?">
+                  {{ csrf() }}<button class="btn btn-link btn-sm {{ 'text-danger' if o.is_active }}" type="submit">{{ "Hide" if o.is_active else "Show" }}</button></form>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}{{ empty("No outlets yet.") }}{% endif %}
+  </div>
+  <div class="col-lg-4">
+    <form method="post" class="panel" novalidate>
+      {{ csrf() }}
+      <h2 class="h3 mb-3">Add outlet</h2>
+      {% include "admin/_outlet_form.html" %}
+      <button class="btn btn-primary w-100" type="submit">Add outlet</button>
+    </form>
+  </div>
+</div>
+{% endblock %}

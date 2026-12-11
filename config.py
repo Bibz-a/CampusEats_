@@ -1,0 +1,57 @@
+import os
+from datetime import timedelta
+
+BASE_DIR = os.path.abspath(os.path.dirname(__file__))
+
+
+def normalize_db_url(url):
+    """Accept the plain URLs hosts hand out and use the installed driver (psycopg2).
+
+    SQLAlchemy 2.1 maps a bare "postgresql://" to psycopg 3, which is not installed.
+    """
+    for prefix in ("postgres://", "postgresql://"):
+        if url.startswith(prefix):
+            return "postgresql+psycopg2://" + url[len(prefix):]
+    return url
+
+
+def _database_url():
+    url = os.environ.get("DATABASE_URL", "").strip()
+    if not url:
+        return "sqlite:///" + os.path.join(BASE_DIR, "instance", "campus_food.db")
+    return normalize_db_url(url)
+
+
+class Config:
+    # Unset: a random key is generated at start-up (sessions end on restart). Always set it in production.
+    SECRET_KEY = os.environ.get("SECRET_KEY") or None
+    SQLALCHEMY_DATABASE_URI = _database_url()
+    SQLALCHEMY_TRACK_MODIFICATIONS = False
+    SQLALCHEMY_ENGINE_OPTIONS = {"pool_pre_ping": True}
+
+    # NFR-SEC-05: end the session after 60 minutes without activity.
+    PERMANENT_SESSION_LIFETIME = timedelta(minutes=60)
+    SESSION_REFRESH_EACH_REQUEST = True
+    # Browsers share cookies between ports on one host, so two copies on localhost need different names.
+    SESSION_COOKIE_NAME = os.environ.get("SESSION_COOKIE_NAME", "campus_eats_session")
+    SESSION_COOKIE_HTTPONLY = True
+    SESSION_COOKIE_SAMESITE = "Lax"
+    SESSION_COOKIE_SECURE = os.environ.get("SESSION_COOKIE_SECURE", "0") == "1"
+    REMEMBER_COOKIE_DURATION = timedelta(seconds=0)
+
+    WTF_CSRF_TIME_LIMIT = None
+    LOG_DIR = os.environ.get("LOG_DIR", os.path.join(BASE_DIR, "logs"))
+    # Vendor-uploaded menu photos. Kept outside the code so a rebuild or redeploy doesn't lose them.
+    UPLOAD_DIR = os.environ.get("UPLOAD_DIR", os.path.join(BASE_DIR, "instance", "uploads"))
+    MAX_CONTENT_LENGTH = 8 * 1024 * 1024  # largest request (a photo upload) the app will read
+
+    # Students must register with an address on this domain (data dictionary: users.email).
+    STUDENT_EMAIL_DOMAIN = os.environ.get("STUDENT_EMAIL_DOMAIN", "giki.edu.pk")
+
+
+class TestConfig(Config):
+    TESTING = True
+    # Set TEST_DATABASE_URL to run the suite against PostgreSQL (CI does this).
+    SQLALCHEMY_DATABASE_URI = normalize_db_url(os.environ.get("TEST_DATABASE_URL", "").strip()) or "sqlite://"
+    WTF_CSRF_ENABLED = False
+    SECRET_KEY = "test"

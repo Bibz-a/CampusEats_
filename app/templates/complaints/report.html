@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf, field, textarea, select %}
+{% block title %}Report a problem{% endblock %}
+{% block content %}
+<div class="auth-wrap" style="max-width:600px">
+  <a class="meta d-inline-block mb-2" href="{{ url_for('ordering.order_detail', ref=order.reference) }}">← Order {{ order.reference }}</a>
+  <h1 class="mb-4">Report a problem</h1>
+  <form method="post" class="panel" novalidate>
+    {{ csrf() }}
+    <div class="meta mb-3">{{ order.outlet.name }} · {{ order.status }} · paid {{ order.amount_paid|pkr }}</div>
+    {% set opts = [] %}{% for c in categories %}{% set _ = opts.append((c, c)) %}{% endfor %}
+    {{ select(form, "category", "What went wrong", opts) }}
+    {{ textarea(form, "description", "Details", rows=4, maxlength=2000) }}
+    {{ field(form, "requested_refund", "Refund requested (Rs)", type="number", required=false, help="Optional. Up to " ~ (order.amount_paid|pkr) ~ ".", attrs='min="0" step="0.01" max="' ~ order.amount_paid ~ '"') }}
+    <button class="btn btn-primary w-100" type="submit">Send complaint</button>
+  </form>
+</div>
+{% endblock %}

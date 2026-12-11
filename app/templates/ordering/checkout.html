@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf, field, checkbox %}
+{% block title %}Checkout{% endblock %}
+{% block content %}
+<div class="page-head"><h1>Checkout</h1></div>
+{% set f = form.values.get("fulfilment") or form.data.get("fulfilment") or "delivery" %}
+{% set w = form.values.get("when") or form.data.get("when") or "now" %}
+<form method="post" id="checkout-form" novalidate data-subtotal="{{ subtotal }}" data-charge="{{ outlet.delivery_charge }}" data-credit="{{ credit }}">
+  <input type="hidden" name="charge_seen" value="{{ outlet.delivery_charge }}">
+  {{ csrf() }}
+  <input type="hidden" name="token" value="{{ token }}">
+  <div class="row g-4">
+    <div class="col-lg-7">
+      <div class="panel">
+        <h2 class="h3 mb-3">How</h2>
+        <fieldset class="choice-group mb-1">
+          <legend class="visually-hidden">Pickup or delivery</legend>
+          <div class="choice"><input type="radio" name="fulfilment" id="ff-delivery" value="delivery" {% if f == "delivery" %}checked{% endif %}>
+            <label for="ff-delivery"><strong>Delivery</strong><span class="meta">+ {{ outlet.delivery_charge|pkr }}</span></label></div>
+          <div class="choice"><input type="radio" name="fulfilment" id="ff-pickup" value="pickup" {% if f == "pickup" %}checked{% endif %}>
+            <label for="ff-pickup"><strong>Pickup</strong><span class="meta">At the {{ outlet.name }} counter</span></label></div>
+        </fieldset>
+        {% if form.errors.fulfilment %}<div class="invalid-feedback d-block">{{ form.errors.fulfilment }}</div>{% endif %}
+        <div data-show-delivery class="mt-3">
+          {{ field(form, "drop_off", "Drop-off location", placeholder="e.g. Hostel 7, Room 214", maxlength=120, attrs="data-delivery-input") }}
+          {{ field(form, "contact_phone", "Contact phone", type="tel", placeholder="03001234567", maxlength=13, attrs="data-delivery-input") }}
+        </div>
+      </div>
+
+      <div class="panel">
+        <h2 class="h3 mb-3">When</h2>
+        <fieldset class="choice-group">
+          <legend class="visually-hidden">Order time</legend>
+          <div class="choice"><input type="radio" name="when" id="w-now" value="now" {% if w == "now" %}checked{% endif %}>
+            <label for="w-now"><strong>Now</strong><span class="meta">Start preparing right away</span></label></div>
+          <div class="choice"><input type="radio" name="when" id="w-later" value="later" {% if w == "later" and window %}checked{% endif %} {% if not window %}disabled{% endif %}>
+            <label for="w-later"><strong>Later today</strong><span class="meta">{% if window %}{{ window[0]|hm }} to {{ window[1]|hm }}{% else %}No times left today{% endif %}</span></label></div>
+        </fieldset>
+        <div data-show-later class="mt-3">
+          {{ field(form, "scheduled_time", "Time", type="time", required=false, cls="mb-0",
+                   attrs=('min="' ~ window[0]|hm ~ '" max="' ~ window[1]|hm ~ '"') if window else "") }}
+        </div>
+      </div>
+
+      <div class="panel">
+        <h2 class="h3 mb-3">Payment</h2>
+        <p id="pay-method" class="mb-3">{% if f == "delivery" %}Cash on delivery: pay the rider when the order arrives.{% else %}Cash at the counter: pay when you collect the order.{% endif %}</p>
+        {% if credit > 0 %}
+          {{ checkbox(form, "use_credit", "Use my refund credit at " ~ outlet.name ~ " (" ~ (credit|pkr) ~ " available)") }}
+        {% endif %}
+        {{ checkbox(form, "confirm_payment", "I will pay the total in cash.", cls="mb-0") }}
+      </div>
+    </div>
+
+    <div class="col-lg-5">
+      <div class="panel" style="position:sticky; top:90px">
+        <h2 class="h3 mb-3">{{ outlet.name }}</h2>
+        <ul class="list-unstyled mono small mb-3">
+          {% for item, qty, instruction in lines %}
+            <li class="d-flex justify-content-between gap-2 py-1"><span>{{ qty }} × {{ item.name }}{% if instruction %}<span class="d-block instr">“{{ instruction }}”</span>{% endif %}</span><span>{{ (item.current_price * qty)|pkr }}</span></li>
+          {% endfor %}
+        </ul>
+        <div class="summary-row"><span>Subtotal</span><span class="mono">{{ subtotal|pkr }}</span></div>
+        <div class="summary-row" data-show-delivery><span>Delivery charge</span><span class="mono" id="sum-charge">{{ outlet.delivery_charge|pkr }}</span></div>
+        <div class="summary-row" id="row-credit" hidden><span>Refund credit</span><span class="mono" id="sum-credit"></span></div>
+        <div class="summary-row total"><span>Pay in cash</span><span class="price" id="sum-total">{{ (subtotal + (outlet.delivery_charge if f == "delivery" else 0))|pkr }}</span></div>
+        <button class="btn btn-primary btn-lg w-100 mt-3" type="submit" data-busy="Placing order…">Place order</button>
+        <a class="btn btn-link w-100 mt-1" href="{{ url_for('ordering.cart') }}">Back to cart</a>
+      </div>
+    </div>
+  </div>
+</form>
+{% endblock %}

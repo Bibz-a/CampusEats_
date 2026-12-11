@@ -1,0 +1,71 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: campus_food_test
+          POSTGRES_USER: campus_food
+          POSTGRES_PASSWORD: ci-only-password
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U campus_food"
+          --health-interval 5s --health-timeout 3s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt pytest
+      - name: Tests on SQLite
+        run: pytest
+      - name: Tests on PostgreSQL 16
+        env:
+          TEST_DATABASE_URL: postgresql://campus_food:ci-only-password@localhost:5432/campus_food_test
+        run: pytest
+
+  docker:
+    runs-on: ubuntu-latest
+    needs: test
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build image
+        run: docker build -t campus-eats:ci .
+      - name: Smoke test with docker compose
+        env:
+          SECRET_KEY: ci-only-secret
+          POSTGRES_PASSWORD: ci-only-password
+        run: |
+          docker compose up -d --build
+          for i in $(seq 1 30); do
+            if curl -fsS http://localhost:5000/signin > /dev/null; then echo "up"; break; fi
+            sleep 2
+          done
+          curl -fsS http://localhost:5000/signin | grep -q "Sign in"
+          curl -fsS -o /dev/null -w "%{http_code}\n" http://localhost:5000/marketplace | grep -q 302
+          docker compose logs web | tail -20
+          docker compose down -v
+      - name: Push to GitHub Container Registry
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: |
+          IMAGE=ghcr.io/$(echo "${{ github.repository }}" | tr '[:upper:]' '[:lower:]')
+          echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+          docker tag campus-eats:ci "$IMAGE:latest"
+          docker tag campus-eats:ci "$IMAGE:${{ github.sha }}"
+          docker push "$IMAGE:latest"
+          docker push "$IMAGE:${{ github.sha }}"

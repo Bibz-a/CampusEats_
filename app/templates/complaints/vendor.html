@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf, empty %}
+{% block title %}Complaints{% endblock %}
+{% block content %}
+<div class="page-head"><h1>Complaints</h1></div>
+{% if complaints %}
+  {% for c in complaints %}
+    <div class="panel">
+      {% with show_student=true %}{% include "complaints/_card.html" %}{% endwith %}
+      {% if c.status in ("Open", "Under Review") %}
+        <form method="post" action="{{ url_for('complaints.vendor_respond', complaint_id=c.complaint_id) }}">
+          {{ csrf() }}
+          <label class="form-label small required" for="vr-{{ c.complaint_id }}">Your response for the administrator</label>
+          <textarea class="form-control mb-2" id="vr-{{ c.complaint_id }}" name="vendor_response" rows="2" maxlength="2000" required>{{ c.vendor_response or "" }}</textarea>
+          <button class="btn btn-outline-primary btn-sm" type="submit">{{ "Update response" if c.vendor_response else "Send response" }}</button>
+        </form>
+      {% else %}
+        {% if c.vendor_response %}<div class="meta mb-1">Your response: {{ c.vendor_response }}</div>{% endif %}
+        {% if c.admin_response %}<div class="notice">Decision: {{ c.admin_response }}</div>{% endif %}
+      {% endif %}
+      {% if c.refund %}
+        <div class="d-flex justify-content-between align-items-center gap-2 mt-2 flex-wrap">
+          <span>Refund {{ c.refund.amount|pkr }} as {{ c.refund.method }}</span>
+          {% if c.refund.method == "cash" and not c.refund.is_paid %}
+            <form method="post" action="{{ url_for('complaints.refund_paid', complaint_id=c.complaint_id) }}" data-confirm="Mark {{ c.refund.amount|pkr }} as paid to {{ c.student.name }}?">
+              {{ csrf() }}<button class="btn btn-primary btn-sm" type="submit">Mark cash refund paid</button></form>
+          {% elif c.refund.method == "cash" %}<span class="status status-resolved">Paid</span>{% endif %}
+        </div>
+      {% endif %}
+    </div>
+  {% endfor %}
+{% else %}
+  {{ empty("No complaints about your orders.") }}
+{% endif %}
+{% endblock %}

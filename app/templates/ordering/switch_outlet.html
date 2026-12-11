@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf %}
+{% block title %}Start a new cart?{% endblock %}
+{% block content %}
+<div class="auth-wrap">
+  <div class="panel text-center">
+    <h1 class="h2 mb-3">Start a new cart?</h1>
+    <p>Your cart has items from <strong>{{ current.name if current else "another outlet" }}</strong>. An order can only come from one outlet. Empty it and add {{ item.name }} from <strong>{{ item.outlet.name }}</strong>?</p>
+    <form method="post" action="{{ url_for('ordering.cart_add') }}" class="d-flex gap-2 justify-content-center flex-wrap mt-3">
+      {{ csrf() }}
+      <input type="hidden" name="item_id" value="{{ item.item_id }}">
+      <input type="hidden" name="qty" value="{{ qty }}">
+      <input type="hidden" name="instruction" value="{{ instruction }}">
+      <input type="hidden" name="next" value="{{ next }}">
+      <input type="hidden" name="replace" value="1">
+      <a class="btn btn-outline-primary" href="{{ url_for('ordering.cart') }}">Keep my cart</a>
+      <button class="btn btn-primary" type="submit">Empty and add</button>
+    </form>
+  </div>
+</div>
+{% endblock %}

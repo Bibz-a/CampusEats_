@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% from "_macros.html" import outlet_state, stars, empty, photo, item_price %}
+{% block title %}Outlets{% endblock %}
+{% block content %}
+<section class="browse-head">
+  <div>
+    <p class="eyebrow">Hi {{ current_user.name.split()[0] }}</p>
+    <h1>What are you craving?</h1>
+  </div>
+  <form class="search-pill" role="search" action="{{ url_for('marketplace.search') }}">
+    <label class="visually-hidden" for="q">Search dishes</label>
+    <input id="q" name="q" type="search" placeholder="Biryani, burger, soup…" maxlength="80">
+    <button class="btn btn-primary" type="submit">Search</button>
+  </form>
+</section>
+
+{% if specials %}
+<section class="specials" aria-labelledby="specials-title">
+  <div class="specials-head">
+    <h2 id="specials-title">Tonight's specials</h2>
+    <span class="specials-count">{{ specials|length }} deal{{ "s" if specials|length != 1 }}</span>
+  </div>
+  <div class="specials-row">
+    {% for item in specials %}
+      <a class="special-card" href="{{ url_for('marketplace.outlet', outlet_id=item.outlet_id) }}#item-{{ item.item_id }}">
+        <span class="off-tag">{{ item.percent_off }}% off</span>
+        {{ photo(item, "special-photo") }}
+        <span class="special-body">
+          <span class="special-name">{{ item.name }}</span>
+          <span class="special-outlet">{{ item.outlet.name }}</span>
+          <span class="special-price">{{ item_price(item) }}</span>
+        </span>
+      </a>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+
+<h2 class="section-title">Outlets</h2>
+{% if cards %}
+<div class="outlet-grid">
+  {% for c in cards %}
+    {% set o = c.outlet %}
+    {% set avg, count = o.rating_summary() %}
+    <a class="outlet-card{% if o.state != 'Open' %} is-closed{% endif %}" href="{{ url_for('marketplace.outlet', outlet_id=o.outlet_id) }}">
+      <div class="outlet-cover cover-{{ c.photos|length }}">
+        {% for p in c.photos %}<img src="{{ p }}" alt="" loading="lazy">{% endfor %}
+        {% if not c.photos %}<span class="cover-initial" aria-hidden="true">{{ o.name[0] }}</span>{% endif %}
+        <span class="cover-state">{{ outlet_state(o) }}</span>
+        {% if c.specials %}<span class="cover-deal">{{ c.specials }} special{{ "s" if c.specials != 1 }}</span>{% endif %}
+      </div>
+      <div class="outlet-body">
+        <h3>{{ o.name }}</h3>
+        {% for offer in c.offers %}<div class="outlet-offer">{{ offer.title }}</div>{% endfor %}
+        <div class="outlet-facts">
+          <span>{{ o.hours_label }}</span>
+          <span>Delivery {{ o.delivery_charge|pkr }}</span>
+          <span>{{ c.dishes }} dish{{ "es" if c.dishes != 1 }}</span>
+          <span>{% if avg %}{{ stars(avg|round|int) }} {{ avg }} ({{ count }}){% else %}No ratings{% endif %}</span>
+        </div>
+      </div>
+    </a>
+  {% endfor %}
+</div>
+{% else %}
+  {{ empty("No outlets yet.") }}
+{% endif %}
+{% endblock %}

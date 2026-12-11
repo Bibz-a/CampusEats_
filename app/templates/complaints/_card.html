@@ -1,0 +1,11 @@
+{# Expects: c (complaint), show_student (bool) #}
+{% from "_macros.html" import status %}
+<div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+  <div>
+    <strong>{{ c.category }}</strong> · <span class="mono">{{ c.order.reference }}</span>
+    <div class="meta">{{ c.order.outlet.name }} · {{ c.submitted_at|dt }}{% if show_student %} · {{ c.student.name }}{% endif %}</div>
+  </div>
+  {{ status(c.status) }}
+</div>
+<p class="mb-2">{{ c.description }}</p>
+{% if c.requested_refund %}<div class="meta mb-2">Refund requested: {{ c.requested_refund|pkr }}</div>{% endif %}

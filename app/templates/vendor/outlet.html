@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf, field, outlet_state %}
+{% block title %}Outlet settings{% endblock %}
+{% block content %}
+<div class="page-head"><h1>Outlet settings</h1></div>
+<div class="row g-4">
+  <div class="col-md-6">
+    <form method="post" class="panel" novalidate>
+      {{ csrf() }}
+      <h2 class="h3 mb-3">Opening hours</h2>
+      <div class="row g-3">
+        <div class="col-6">{{ field(form, "opens_at", "Opens", type="time", cls="mb-0") }}</div>
+        <div class="col-6">{{ field(form, "closes_at", "Closes", type="time", cls="mb-0") }}</div>
+      </div>
+      <p class="form-text mt-2">If closing is earlier than opening, the outlet stays open past midnight. Same time for both means open all day.</p>
+      <button class="btn btn-primary" type="submit">Save hours</button>
+    </form>
+  </div>
+  <div class="col-md-6">
+    <form method="post" action="{{ url_for('vendor.delivery_charge') }}" class="panel" novalidate>
+      {{ csrf() }}
+      <h2 class="h3 mb-3">Delivery charge</h2>
+      <label class="form-label" for="delivery_charge">Charge per delivery (Rs)</label>
+      <div class="d-flex gap-2 align-items-start">
+        <input class="form-control" type="number" id="delivery_charge" name="delivery_charge" min="0" max="500" step="0.01"
+               inputmode="decimal" required value="{{ '%g'|format(outlet.delivery_charge|float) }}"
+               aria-describedby="charge-help" style="max-width:10rem">
+        <button class="btn btn-primary" type="submit">Save charge</button>
+      </div>
+      <p class="form-text mt-2 mb-0" id="charge-help">Between Rs 0 (free delivery) and Rs 500. Students see it on your menu and at checkout. Orders already placed keep the charge they had, and pickup is always free.</p>
+    </form>
+  </div>
+  <div class="col-md-6">
+    <div class="panel">
+      <div class="panel-title"><h2 class="h3">New orders</h2>{{ outlet_state(outlet) }}</div>
+      <p>Pause when you're too busy or out of stock. Orders already placed stay on your screen.</p>
+      <form method="post" action="{{ url_for('vendor.toggle_pause') }}">{{ csrf() }}
+        {% if outlet.is_paused %}<button class="btn btn-yellow" type="submit">Resume new orders</button>
+        {% else %}<button class="btn btn-outline-danger" type="submit">Pause new orders</button>{% endif %}
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf %}
+{% block title %}Edit {{ item.name }}{% endblock %}
+{% block content %}
+<div class="auth-wrap" style="max-width:560px">
+  <a class="meta d-inline-block mb-2" href="{{ url_for('vendor.menu') }}">← Menu</a>
+  <h1 class="mb-4">Edit item</h1>
+  <form method="post" class="panel" enctype="multipart/form-data" novalidate>
+    {{ csrf() }}
+    {% include "vendor/_item_form.html" %}
+    <button class="btn btn-primary w-100" type="submit">Save</button>
+  </form>
+</div>
+{% endblock %}

@@ -1,0 +1,104 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf, status, order_lines, totals, timeline %}
+{% block title %}Order {{ order.reference }}{% endblock %}
+{% block autorefresh %}1{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <a class="meta d-inline-block mb-2" href="{{ url_for('ordering.my_orders') }}">← My orders</a>
+    <h1>Order {{ order.reference }}</h1>
+  </div>
+  {{ status(order.status) }}
+</div>
+
+{% if order.status == "Ready" and not order.is_delivery %}
+  <div class="offer mb-3" role="alert"><strong>Ready to collect</strong> · Pay {{ order.total|pkr }} in cash at {{ order.outlet.name }}.</div>
+{% elif order.status == "Arrived" %}
+  <div class="offer mb-3" role="alert"><strong>Your rider is here</strong> · {{ order.drop_off }}. Have {{ order.total|pkr }} in cash ready.</div>
+{% endif %}
+{% if order.switched_to_pickup %}
+  <div class="notice mb-3">No rider was available, so {{ order.outlet.name }} changed this order to pickup and removed the delivery charge.</div>
+{% endif %}
+{% if order.status == "Rejected" and order.reject_reason %}
+  <div class="flash flash-danger mb-3">{{ order.outlet.name }} could not take this order: {{ order.reject_reason }}</div>
+{% endif %}
+{% if order.status == "Failed Delivery" %}
+  {% set d = order.current_delivery %}
+  <div class="flash flash-danger mb-3">The rider couldn't hand over this order{% if d and d.failure_reason %} ({{ d.failure_reason }}){% endif %}. It has gone back to {{ order.outlet.name }}; you can collect it there within 30 minutes and pay at the counter.</div>
+{% endif %}
+
+{% if order.status not in FINAL_STATUSES %}
+  {% set steps = ["Pending", "Accepted", "Preparing", "Ready", "Picked Up", "Out for Delivery", "Arrived", "Delivered"] if order.is_delivery else ["Pending", "Accepted", "Preparing", "Ready", "Completed"] %}
+  {% set idx = steps.index(order.status) if order.status in steps else 0 %}
+  <div class="progress-steps mb-4" aria-label="Order progress">
+    {% for s in steps %}<span class="{% if loop.index0 <= idx %}done{% endif %}">{{ s }}</span>{% endfor %}
+  </div>
+{% endif %}
+
+<div class="row g-4">
+  <div class="col-lg-7">
+    <div class="panel">
+      <div class="panel-title"><h2 class="h3">{{ order.outlet.name }}</h2><span class="meta">{{ order.placed_at|dt }}</span></div>
+      {{ order_lines(order) }}
+      <div class="divider"></div>
+      {{ totals(order) }}
+      <div class="meta mt-2">{{ order.payment_label }}</div>
+    </div>
+    <div class="panel">
+      <dl class="kv mb-0">
+        <dt>Method</dt><dd>{{ "Delivery" if order.is_delivery else "Pickup" }}</dd>
+        {% if order.is_delivery %}<dt>Drop-off</dt><dd>{{ order.drop_off }}</dd><dt>Phone</dt><dd>{{ order.contact_phone }}</dd>{% endif %}
+        <dt>Time</dt><dd>{{ "For " ~ order.scheduled_for|hm if order.scheduled_for else "As soon as possible" }}</dd>
+        {% if order.prep_minutes and order.status in ("Accepted", "Preparing") %}<dt>Estimate</dt><dd>About {{ order.prep_minutes }} minutes</dd>{% endif %}
+        {% set d = order.current_delivery %}
+        {% if d and d.response == "accepted" %}<dt>Rider</dt><dd>{{ d.rider.name }}</dd>{% endif %}
+      </dl>
+    </div>
+
+    {% if order.status == "Pending" %}
+      <form method="post" action="{{ url_for('ordering.cancel', ref=order.reference) }}" class="mt-3" data-confirm="Cancel order {{ order.reference }}?">
+        {{ csrf() }}<button class="btn btn-outline-danger" type="submit">Cancel order</button>
+      </form>
+    {% endif %}
+
+    {% if can_rate %}
+      <div class="panel">
+        <h2 class="h3 mb-3">Rate {{ order.outlet.name }}</h2>
+        <form method="post" action="{{ url_for('reviews.rate', ref=order.reference) }}">
+          {{ csrf() }}
+          <fieldset class="mb-3">
+            <legend class="form-label required">Rating</legend>
+            <div class="d-flex gap-2 flex-wrap">
+              {% for n in range(1, 6) %}
+                <div class="choice"><input type="radio" name="rating" id="r{{ n }}" value="{{ n }}" required>
+                  <label for="r{{ n }}" class="px-3 py-2"><strong>{{ n }} ★</strong></label></div>
+              {% endfor %}
+            </div>
+          </fieldset>
+          <label class="form-label" for="comment">Review</label>
+          <textarea class="form-control mb-3" id="comment" name="comment" rows="3" maxlength="500"></textarea>
+          <button class="btn btn-primary" type="submit">Submit rating</button>
+        </form>
+      </div>
+    {% elif order.review %}
+      <div class="panel"><span class="meta">Your rating</span> <span class="stars">{% for i in range(5) %}{{ "★" if i < order.review.rating else "☆" }}{% endfor %}</span>
+        {% if order.review.comment %}<p class="mb-0 mt-1">{{ order.review.comment }}</p>{% endif %}</div>
+    {% endif %}
+
+    {% if order.complaint %}
+      <div class="panel">
+        <div class="d-flex justify-content-between align-items-center"><strong>Your complaint</strong>{{ status(order.complaint.status) }}</div>
+        <a class="small" href="{{ url_for('complaints.mine') }}">See details</a>
+      </div>
+    {% elif can_complain %}
+      <a class="btn btn-outline-primary mt-3" href="{{ url_for('complaints.report', ref=order.reference) }}">Report a problem</a>
+    {% endif %}
+  </div>
+  <div class="col-lg-5">
+    <div class="panel">
+      <h2 class="h3 mb-3">Updates</h2>
+      {{ timeline(order) }}
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% from "_macros.html" import empty %}
+{% block title %}Search{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>Search</h1>
+  <form class="d-flex gap-2" role="search">
+    <label class="visually-hidden" for="q">Search items</label>
+    <input class="form-control" id="q" name="q" type="search" value="{{ q }}" placeholder="Search dishes" maxlength="80" autofocus>
+    <button class="btn btn-primary" type="submit">Search</button>
+  </form>
+</div>
+{% if q %}
+  {% if items %}
+    <p class="meta mb-3">{{ items|length }} result{{ "" if items|length == 1 else "s" }} for “{{ q }}” in open outlets</p>
+    <div class="item-grid">
+      {% for item in items %}
+        {% with show_outlet=true %}{% include "marketplace/_item.html" %}{% endwith %}
+      {% endfor %}
+    </div>
+  {% else %}
+    {{ empty("Nothing matches “" ~ q ~ "” at the outlets open now.") }}
+  {% endif %}
+{% endif %}
+{% endblock %}

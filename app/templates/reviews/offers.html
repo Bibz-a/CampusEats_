@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf, field, select, empty %}
+{% block title %}Offers{% endblock %}
+{% block content %}
+<div class="page-head"><h1>Offers</h1></div>
+<div class="row g-4">
+  <div class="col-lg-7">
+    {% if offers %}
+      {% for o in offers %}
+        <div class="panel {{ 'panel-cream' if not o.is_running else '' }}">
+          <div class="d-flex justify-content-between align-items-start gap-2">
+            <div><strong class="h5 text-uppercase">{{ o.title }}</strong>
+              {% if o.item %}<div class="price">{{ o.item.name }}: {{ o.special_price|pkr }} <s class="meta">{{ o.item.price|pkr }}</s></div>{% endif %}
+              {% if o.description %}<div>{{ o.description }}</div>{% endif %}
+              <div class="meta">{{ o.starts_on.strftime("%d %b") }} – {{ o.ends_on.strftime("%d %b %Y") }}</div></div>
+            {% if o.is_running %}
+              <form method="post" action="{{ url_for('reviews.end_offer', offer_id=o.offer_id) }}" data-confirm="End “{{ o.title }}” now?">
+                {{ csrf() }}<button class="btn btn-outline-danger btn-sm" type="submit">End now</button></form>
+            {% else %}<span class="state state-closed">{{ o.status_label }}</span>{% endif %}
+          </div>
+        </div>
+      {% endfor %}
+    {% else %}{{ empty("No offers yet.") }}{% endif %}
+  </div>
+  <div class="col-lg-5">
+    <form method="post" class="panel" novalidate>
+      {{ csrf() }}
+      <h2 class="h3 mb-3">New offer</h2>
+      {{ field(form, "title", "Title", maxlength=80, placeholder="e.g. Tonight's special") }}
+      {{ field(form, "description", "Description", required=false, maxlength=255) }}
+      <div class="row g-3">
+        <div class="col-6">{{ field(form, "starts_on", "Starts", type="date", cls="mb-0") }}</div>
+        <div class="col-6">{{ field(form, "ends_on", "Ends", type="date", cls="mb-0") }}</div>
+      </div>
+      <div class="row g-3 mt-0">
+        <div class="col-7">{{ select(form, "item_id", "Dish (optional)", item_options, required=false, placeholder="Whole outlet", cls="mb-0") }}</div>
+        <div class="col-5">{{ field(form, "special_price", "Special price", required=false, type="number", attrs='min="1" step="1"', cls="mb-0") }}</div>
+      </div>
+      <p class="form-text mt-2 mb-3">Pick a dish and a special price to discount it. Students pay the special price while the offer runs.</p>
+      <button class="btn btn-primary w-100" type="submit">Publish offer</button>
+    </form>
+  </div>
+</div>
+{% endblock %}

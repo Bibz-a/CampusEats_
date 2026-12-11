@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% from "_macros.html" import status, empty %}
+{% block title %}My orders{% endblock %}
+{% block autorefresh %}1{% endblock %}
+{% block content %}
+<div class="page-head"><h1>My orders</h1></div>
+<h2 class="h3 mb-3">Active</h2>
+{% if active %}
+  <div class="row g-3 mb-4">
+    {% for o in active %}
+      <div class="col-md-6"><a class="panel d-block text-decoration-none text-reset h-100" href="{{ url_for('ordering.order_detail', ref=o.reference) }}">
+        <div class="d-flex justify-content-between align-items-center gap-2 mb-2">
+          <span class="mono fw-bold">{{ o.reference }}</span>{{ status(o.status) }}
+        </div>
+        <div class="fw-bold">{{ o.outlet.name }}</div>
+        <div class="meta">{{ o.fulfilment|capitalize }} · {{ o.placed_at|dt }}{% if o.scheduled_for %} · for {{ o.scheduled_for|hm }}{% endif %}</div>
+        <div class="price mt-2">{{ o.total|pkr }}</div>
+      </a></div>
+    {% endfor %}
+  </div>
+{% else %}
+  <div class="mb-4">{{ empty("No active orders.") }}</div>
+{% endif %}
+
+<h2 class="h3 mb-3">Past</h2>
+{% if past %}
+  <div class="panel table-wrap">
+    <table class="table">
+      <thead><tr><th>Order</th><th>Outlet</th><th>Items</th><th>Total</th><th>Status</th></tr></thead>
+      <tbody>
+      {% for o in past %}
+        <tr>
+          <td><a class="mono" href="{{ url_for('ordering.order_detail', ref=o.reference) }}">{{ o.reference }}</a><div class="meta">{{ o.placed_at|dt }}</div></td>
+          <td>{{ o.outlet.name }}</td>
+          <td class="small">{% for li in o.items %}{{ li.quantity }}× {{ li.item_name }}{% if not loop.last %}, {% endif %}{% endfor %}</td>
+          <td class="mono">{{ o.total|pkr }}</td>
+          <td>{{ status(o.status) }}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+{% else %}
+  {{ empty("No past orders yet.") }}
+{% endif %}
+{% endblock %}

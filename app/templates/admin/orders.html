@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% from "_macros.html" import status, empty %}
+{% block title %}Orders{% endblock %}
+{% block content %}
+<div class="page-head"><h1>Orders</h1></div>
+<form class="panel row g-3 align-items-end mb-4" method="get">
+  <div class="col-sm-4"><label class="form-label" for="outlet">Outlet</label>
+    <select class="form-select" id="outlet" name="outlet"><option value="">All</option>
+      {% for o in outlets %}<option value="{{ o.outlet_id }}" {% if sel_outlet == o.outlet_id %}selected{% endif %}>{{ o.name }}</option>{% endfor %}</select></div>
+  <div class="col-sm-3"><label class="form-label" for="status">Status</label>
+    <select class="form-select" id="status" name="status"><option value="">All</option>
+      {% for s in statuses %}<option {% if sel_status == s %}selected{% endif %}>{{ s }}</option>{% endfor %}</select></div>
+  <div class="col-sm-3"><label class="form-label" for="date">Date</label>
+    <input class="form-control" type="date" id="date" name="date" value="{{ sel_date }}"></div>
+  <div class="col-sm-2 d-grid"><button class="btn btn-primary" type="submit">Filter</button></div>
+</form>
+{% if orders %}
+<div class="panel table-wrap">
+  <table class="table">
+    <thead><tr><th>Order</th><th>Placed</th><th>Outlet</th><th>Student</th><th>Method</th><th>Total</th><th>Status</th></tr></thead>
+    <tbody>
+      {% for o in orders %}
+        <tr><td><a class="mono" href="{{ url_for('admin.order_detail', ref=o.reference) }}">{{ o.reference }}</a></td>
+          <td class="mono small">{{ o.placed_at|dt }}</td><td>{{ o.outlet.name }}</td><td>{{ o.student.name }}</td>
+          <td>{{ o.fulfilment|capitalize }}</td><td class="mono">{{ o.total|pkr }}</td><td>{{ status(o.status) }}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}{{ empty("No orders match these filters.") }}{% endif %}
+{% endblock %}

@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block title %}Order food on campus{% endblock %}
+{% block full %}
+<section class="hero tiles">
+  <div class="container hero-inner">
+    <div class="hero-stage">
+      <img class="hero-burger" src="{{ url_for('static', filename='img/burger.webp') }}" alt="" width="645" height="457">
+      <h1 class="hero-title">Campus<span>Eats</span></h1>
+    </div>
+    <p class="hero-sub">Every campus outlet, one menu.</p>
+    <div class="actions">
+      <a class="btn btn-primary btn-lg" href="{{ url_for('auth.register') }}">Order now</a>
+      <a class="btn btn-yellow btn-lg" href="{{ url_for('auth.login') }}">Sign in</a>
+    </div>
+  </div>
+</section>
+
+{% if slides %}
+<section class="menu-band" aria-label="On the menu">
+  <div class="slider" data-slider>
+    <ul class="slider-track">
+      {% for s in slides %}
+      <li class="dish">
+        <a href="{{ url_for('marketplace.outlet', outlet_id=s.outlet.outlet_id) }}">
+          {% if s.offer %}<span class="dish-tag">{{ s.offer }}</span>{% endif %}
+          <img src="{{ url_for('static', filename='img/food/' ~ s.image) }}" alt="" loading="lazy" width="720" height="720">
+          <span class="dish-name">{{ s.label }}</span>
+          <span class="dish-meta"><span class="dish-price">{% if s.many %}<small>from</small> {% endif %}{{ s.item.current_price|pkr }}{% if s.item.special %} <s>{{ s.item.price|pkr }}</s>{% endif %}</span><span class="dish-outlet">{{ s.outlet.name }}</span></span>
+        </a>
+      </li>
+      {% endfor %}
+    </ul>
+  </div>
+</section>
+{% endif %}
+
+<div class="strip" aria-hidden="true">
+  <div class="strip-run">
+    {% for _ in range(2) %}<span>Browse</span><span>Order</span><span>Track</span><span>Collect</span><span>Delivered</span>{% endfor %}
+  </div>
+</div>
+
+<section class="steps container">
+  <ol class="steps-list">
+    <li class="step reveal">
+      <div class="step-num">01</div>
+      <h3>See what's open</h3>
+      <p>Hours, prices and what's in stock at every outlet, without calling anyone.</p>
+    </li>
+    <li class="step reveal">
+      <div class="step-num">02</div>
+      <h3>Pickup or delivery</h3>
+      <p>Order now or for later today. Add notes like “less spicy”. Pay cash.</p>
+    </li>
+    <li class="step reveal">
+      <div class="step-num">03</div>
+      <h3>Follow your order</h3>
+      <p>Get an alert when it's ready or the rider is at your door.</p>
+    </li>
+  </ol>
+</section>
+{% endblock %}

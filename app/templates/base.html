@@ -1,0 +1,123 @@
+<!doctype html>
+{% from "_macros.html" import csrf %}
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Campus Eats{% endblock %} · Campus Eats</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet"
+        integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH" crossorigin="anonymous">
+  <link href="{{ url_for('static', filename='css/app.css') }}" rel="stylesheet">
+</head>
+{% set role = current_user.role if current_user.is_authenticated else none %}
+{% set live_urls = {"student": url_for("ordering.live"), "vendor": url_for("vendor.live"), "rider": url_for("delivery.live")} if role else {} %}
+<body data-live-url="{{ live_urls.get(role, '') }}" data-autorefresh="{% block autorefresh %}0{% endblock %}">
+<a class="visually-hidden-focusable btn btn-yellow position-absolute m-2" href="#main">Skip to content</a>
+
+<header class="site-header">
+  <nav class="navbar navbar-expand-lg container" aria-label="Main">
+    <a class="brand me-4" href="{{ url_for('auth.landing') }}">Campus<br>Eats</a>
+    {% if role %}
+      <div class="d-flex align-items-center gap-2 order-lg-last ms-auto ms-lg-3">
+        {% if role == "student" %}
+          <a class="icon-btn" href="{{ url_for('ordering.cart') }}" aria-label="Cart, {{ cart_count }} items">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6h15l-1.5 9h-12z"/><path d="M6 6 5 3H2"/><circle cx="9" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/></svg>
+            {% if cart_count %}<span class="count">{{ cart_count }}</span>{% endif %}
+          </a>
+        {% endif %}
+        <form method="post" action="{{ url_for('auth.logout') }}" class="d-none d-lg-block">{{ csrf() }}
+          <button class="btn btn-outline-primary btn-sm" type="submit">Sign out</button>
+        </form>
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#nav" aria-controls="nav" aria-expanded="false" aria-label="Menu">
+          <span class="navbar-toggler-icon"></span>
+        </button>
+      </div>
+      <div class="collapse navbar-collapse" id="nav">
+        {% macro nav(endpoint, text) %}
+          {% set here = request.endpoint == endpoint %}
+          <li class="nav-item"><a class="nav-link{% if here %} active{% endif %}"
+             {% if here %}aria-current="page"{% endif %} href="{{ url_for(endpoint) }}">{{ text }}</a></li>
+        {% endmacro %}
+        <ul class="navbar-nav nav-main gap-lg-1 mt-2 mt-lg-0">
+          {% if role == "student" %}
+            {{ nav("marketplace.index", "Outlets") }}
+            {{ nav("marketplace.sick_food", "Sick Food") }}
+            {{ nav("ordering.my_orders", "My orders") }}
+            {{ nav("complaints.mine", "Complaints") }}
+          {% elif role == "vendor" %}
+            {{ nav("vendor.orders", "Orders") }}
+            {{ nav("vendor.menu", "Menu") }}
+            {{ nav("vendor.outlet", "Outlet") }}
+            {{ nav("vendor.history", "History") }}
+            {{ nav("complaints.vendor_list", "Complaints") }}
+            {{ nav("reviews.offers", "Offers") }}
+          {% elif role == "rider" %}
+            {{ nav("delivery.dashboard", "Deliveries") }}
+            {{ nav("delivery.history", "History") }}
+          {% elif role == "admin" %}
+            {{ nav("admin.dashboard", "Dashboard") }}
+            {{ nav("admin.outlets", "Outlets") }}
+            {{ nav("admin.accounts", "Accounts") }}
+            {{ nav("admin.orders", "Orders") }}
+            {{ nav("complaints.queue", "Complaints") }}
+            {{ nav("reviews.moderate", "Reviews") }}
+          {% endif %}
+        </ul>
+        <div class="d-lg-none border-top mt-2 pt-2 d-flex justify-content-between align-items-center">
+          <span class="user-chip">{{ current_user.name }}</span>
+          <form method="post" action="{{ url_for('auth.logout') }}">{{ csrf() }}
+            <button class="btn btn-outline-primary btn-sm" type="submit">Sign out</button>
+          </form>
+        </div>
+      </div>
+    {% else %}
+      <div class="ms-auto d-flex gap-2">
+        <a class="btn btn-outline-primary btn-sm" href="{{ url_for('auth.login') }}">Sign in</a>
+        <a class="btn btn-primary btn-sm" href="{{ url_for('auth.register') }}">Register</a>
+      </div>
+    {% endif %}
+  </nav>
+</header>
+
+<main id="main">
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+      <div class="container mt-3" aria-live="polite">
+        {% for category, message in messages %}
+          <div class="flash flash-{{ category if category in ('success', 'danger', 'info') else 'info' }} mb-2" role="{{ 'alert' if category == 'danger' else 'status' }}">
+            <span>{{ message }}</span>
+            <button type="button" class="btn-close" aria-label="Dismiss" data-dismiss-flash></button>
+          </div>
+        {% endfor %}
+      </div>
+    {% endif %}
+  {% endwith %}
+  {% block full %}<div class="container pb-4">{% block content %}{% endblock %}</div>{% endblock %}
+</main>
+
+<footer class="site-footer">
+  <div class="container d-flex justify-content-between align-items-end flex-wrap gap-3">
+    <div>
+      <p class="foot-title">SEM 5 Project · Software Engineering</p>
+      <ul class="foot-names">
+        <li>Labiba Ahmad</li>
+        <li>Maimoona Saboor</li>
+        <li>Qurat ul Ain Ahmed</li>
+      </ul>
+    </div>
+    <span class="meta">Campus Eats · GIKI · Cash only</span>
+  </div>
+</footer>
+
+<div class="toast-stack" id="toast-stack" aria-live="polite"></div>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"
+        integrity="sha384-YvpcrYf0tY3lHB60NNkmXc5s9fDVZLESaAA55NDzOxhy9GkcIdslK1eN7N6jIeHz" crossorigin="anonymous"></script>
+{% if role in ("student", "vendor", "rider") %}
+<script src="https://cdn.socket.io/4.8.1/socket.io.min.js" crossorigin="anonymous"></script>
+{% endif %}
+<script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>

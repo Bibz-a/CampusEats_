@@ -1,0 +1,8 @@
+{% from "_macros.html" import field %}
+{{ field(form, "name", "Name", maxlength=80) }}
+{{ field(form, "location", "Location", required=false, maxlength=120, placeholder="e.g. Near Hostel 4") }}
+<div class="row g-3">
+  <div class="col-6">{{ field(form, "opens_at", "Opens", type="time", cls="mb-0") }}</div>
+  <div class="col-6">{{ field(form, "closes_at", "Closes", type="time", cls="mb-0") }}</div>
+</div>
+<p class="form-text mt-2 mb-3">The outlet's vendor sets its delivery charge.</p>

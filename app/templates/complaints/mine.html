@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% from "_macros.html" import empty %}
+{% block title %}My complaints{% endblock %}
+{% block autorefresh %}1{% endblock %}
+{% block content %}
+<div class="page-head"><h1>Complaints</h1></div>
+{% if complaints %}
+  {% for c in complaints %}
+    <div class="panel">
+      {% with show_student=false %}{% include "complaints/_card.html" %}{% endwith %}
+      {% if c.admin_response %}
+        <div class="notice mt-2"><strong>Decision:</strong> {{ c.admin_response }}
+          {% if c.refund %}<div class="mt-1">Refund of <strong>{{ c.refund.amount|pkr }}</strong>
+            {% if c.refund.method == "credit" %}added as credit at {{ c.order.outlet.name }}. It's applied when you choose it at checkout.
+            {% else %}in cash from {{ c.order.outlet.name }}{% if c.refund.is_paid %} (paid){% else %}; collect it at the counter{% endif %}.{% endif %}</div>{% endif %}
+        </div>
+      {% endif %}
+    </div>
+  {% endfor %}
+{% else %}
+  {{ empty("No complaints. You can report a problem from a finished order within 24 hours.") }}
+{% endif %}
+{% endblock %}

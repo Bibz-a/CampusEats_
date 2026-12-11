@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% from "_macros.html" import empty %}
+{% block title %}Sick Food{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>Sick Food</h1>
+  {% if outlets %}
+  <form class="d-flex gap-2 align-items-center" method="get">
+    <label class="form-label mb-0" for="outlet">Outlet</label>
+    <select class="form-select" id="outlet" name="outlet" data-autosubmit>
+      <option value="">All open outlets</option>
+      {% for o in outlets %}<option value="{{ o.outlet_id }}" {% if selected == o.outlet_id %}selected{% endif %}>{{ o.name }}</option>{% endfor %}
+    </select>
+    <noscript><button class="btn btn-primary btn-sm" type="submit">Filter</button></noscript>
+  </form>
+  {% endif %}
+</div>
+<p class="notice mb-4">These are light meals, not medical treatment. If you are unwell, see the campus medical centre. Add a note to any item to ask for less oil, salt or spice.</p>
+{% if items %}
+  <div class="item-grid">
+    {% for item in items %}
+      {% with show_outlet=true %}{% include "marketplace/_item.html" %}{% endwith %}
+    {% endfor %}
+  </div>
+{% else %}
+  {{ empty("No light meals available from open outlets right now.") }}
+{% endif %}
+{% endblock %}

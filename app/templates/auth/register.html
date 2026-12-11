@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf, field %}
+{% block title %}Create account{% endblock %}
+{% block content %}
+<div class="auth-wrap">
+  <h1 class="mb-4 text-center">Create account</h1>
+  <form method="post" class="panel" novalidate>
+    {{ csrf() }}
+    {{ field(form, "name", "Full name", maxlength=100, attrs='autocomplete="name"') }}
+    {{ field(form, "email", "GIKI email", type="email", placeholder="u2024xxx@" ~ config.STUDENT_EMAIL_DOMAIN, attrs='autocomplete="email"') }}
+    <div class="row g-3">
+      <div class="col-sm-6">{{ field(form, "reg_no", "Registration no.", placeholder="2024260", maxlength=7, attrs='inputmode="numeric"', cls="mb-0") }}</div>
+      <div class="col-sm-6">{{ field(form, "phone", "Mobile number", type="tel", placeholder="03001234567", maxlength=13, attrs='autocomplete="tel"', cls="mb-0") }}</div>
+    </div>
+    <div class="mb-3"></div>
+    {{ field(form, "password", "Password", type="password", help="At least 8 characters.", attrs='autocomplete="new-password" minlength="8"') }}
+    {{ field(form, "password_confirm", "Repeat password", type="password", attrs='autocomplete="new-password"') }}
+    <button class="btn btn-primary w-100" type="submit" data-busy="Creating…">Create account</button>
+  </form>
+  <p class="text-center mt-3">Have an account? <a href="{{ url_for('auth.login') }}">Sign in</a></p>
+</div>
+{% endblock %}

@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+<div class="text-center py-5">
+  <div class="display" style="font-size:6rem">{{ code }}</div>
+  <h1 class="mb-3">{{ title }}</h1>
+  <p class="mb-4">{{ message }}</p>
+  <div class="d-flex flex-wrap justify-content-center gap-2">
+    <a class="btn btn-primary" href="{{ url_for('auth.landing') }}">Go home</a>
+    {% if current_user.is_authenticated and code in (403, 404) %}
+    <form method="post" action="{{ url_for('auth.logout') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="next" value="{{ request.full_path if request.query_string else request.path }}">
+      <button class="btn btn-outline-primary" type="submit">Sign in with another account</button>
+    </form>
+    {% endif %}
+  </div>
+  {% if current_user.is_authenticated and code in (403, 404) %}
+  <p class="small text-muted mt-3 mb-0">Signed in as {{ current_user.email }}. Private windows share one sign-in, so use a different browser to stay signed in to two accounts at once.</p>
+  {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,38 @@
+{# Expects: item, show_outlet (bool) #}
+{% from "_macros.html" import csrf, photo, item_price %}
+{% set orderable = item.is_available and item.outlet.accepts_orders %}
+<article class="item-card{% if not item.is_available %} unavailable{% endif %}" id="item-{{ item.item_id }}">
+  <div class="item-media">
+    {{ photo(item) }}
+    {% if item.special %}<span class="off-tag">{{ item.percent_off }}% off</span>{% endif %}
+    <div class="media-tags">
+      {% if item.is_available %}<span class="tag tag-ok">Available</span>{% else %}<span class="tag tag-off">Unavailable</span>{% endif %}
+      {% if item.is_sick_food %}<span class="tag tag-sick">Light meal</span>{% endif %}
+    </div>
+  </div>
+  <div class="item-body">
+    <div class="d-flex justify-content-between align-items-start gap-2">
+      <h4>{{ item.name }}</h4>
+      <span class="item-price">{{ item_price(item) }}</span>
+    </div>
+    {% if show_outlet %}<div class="meta mb-1"><a href="{{ url_for('marketplace.outlet', outlet_id=item.outlet_id) }}">{{ item.outlet.name }}</a></div>{% endif %}
+    {% if item.description %}<div class="desc">{{ item.description }}</div>{% endif %}
+    <form method="post" action="{{ url_for('ordering.cart_add') }}" class="buy">
+      {{ csrf() }}
+      <input type="hidden" name="item_id" value="{{ item.item_id }}">
+      <input type="hidden" name="next" value="{{ request.full_path if request.query_string else request.path }}">
+      <details class="mb-2">
+        <summary class="small">Add a note</summary>
+        <label class="form-label small mt-2" for="note-{{ item.item_id }}">Preparation note</label>
+        <input class="form-control form-control-sm" id="note-{{ item.item_id }}" name="instruction" maxlength="200" placeholder="e.g. less spicy" {% if not orderable %}disabled{% endif %}>
+      </details>
+      <div class="d-flex gap-2 align-items-center">
+        <label class="visually-hidden" for="qty-{{ item.item_id }}">Quantity</label>
+        <input class="form-control form-control-sm qty-input" id="qty-{{ item.item_id }}" type="number" name="qty" value="1" min="1" max="20" {% if not orderable %}disabled{% endif %}>
+        <button class="btn btn-primary btn-sm flex-grow-1" type="submit" {% if not orderable %}disabled aria-disabled="true"{% endif %}>
+          {% if not item.is_available %}Unavailable{% elif not item.outlet.accepts_orders %}{{ item.outlet.state }}{% else %}Add to cart{% endif %}
+        </button>
+      </div>
+    </form>
+  </div>
+</article>

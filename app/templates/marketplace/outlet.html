@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% from "_macros.html" import outlet_state, stars, empty %}
+{% block title %}{{ outlet.name }}{% endblock %}
+{% block content %}
+{% set avg, count = outlet.rating_summary() %}
+<a class="back-link" href="{{ url_for('marketplace.index') }}">← All outlets</a>
+<section class="outlet-hero">
+  <div class="outlet-hero-text">
+    <h1>{{ outlet.name }}</h1>
+    <div class="outlet-hero-facts">
+      {{ outlet_state(outlet) }}
+      <span>{{ outlet.hours_label }}</span>
+      <span>Delivery {{ outlet.delivery_charge|pkr }}</span>
+      {% if avg %}<span>{{ stars(avg|round|int) }} {{ avg }} ({{ count }})</span>{% endif %}
+    </div>
+  </div>
+  {% if photos %}
+  <div class="outlet-hero-photos">
+    {% for p in photos %}<img src="{{ p }}" alt="" width="160" height="160">{% endfor %}
+  </div>
+  {% endif %}
+</section>
+
+{% if outlet.state != "Open" %}
+  <div class="notice mb-3">{{ outlet.name }} is {{ outlet.state|lower }}{% if outlet.state == "Paused" %} and not taking new orders right now{% endif %}.</div>
+{% endif %}
+
+{% for offer in outlet.active_offers() if offer.item_id is none %}
+  <div class="offer mb-3"><strong>{{ offer.title }}</strong>{% if offer.description %} · {{ offer.description }}{% endif %}
+    <span class="meta"> · until {{ offer.ends_on.strftime("%d %b") }}</span></div>
+{% endfor %}
+
+{% if menu %}
+  {% if menu|length > 1 %}
+  <nav class="cat-nav" aria-label="Menu sections">
+    {% for category in menu %}<a class="cat-chip" href="#cat-{{ loop.index }}">{{ category }}</a>{% endfor %}
+  </nav>
+  {% endif %}
+  {% for category, items in menu.items() %}
+    <h2 class="category-title h3" id="cat-{{ loop.index }}">{{ category }}</h2>
+    <div class="item-grid">
+      {% for item in items %}
+        {% with show_outlet=false %}{% include "marketplace/_item.html" %}{% endwith %}
+      {% endfor %}
+    </div>
+  {% endfor %}
+{% else %}
+  {{ empty("This outlet hasn't added a menu yet.") }}
+{% endif %}
+
+{% if reviews %}
+  <h2 class="category-title h3">Reviews</h2>
+  <div class="row g-3">
+    {% for r in reviews %}
+      <div class="col-md-6"><div class="panel h-100">
+        <div class="d-flex justify-content-between">{{ stars(r.rating) }}<span class="meta">{{ r.created_at|dt }}</span></div>
+        {% if r.comment %}<p class="mb-0 mt-2">{{ r.comment }}</p>{% endif %}
+      </div></div>
+    {% endfor %}
+  </div>
+{% endif %}
+{% endblock %}

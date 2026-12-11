@@ -1,0 +1,33 @@
+{% from "_macros.html" import field, textarea, checkbox, photo %}
+{{ field(form, "name", "Name", maxlength=80) }}
+{{ textarea(form, "description", "Description", required=false, rows=2, maxlength=255) }}
+<div class="row g-3">
+  <div class="col-sm-6">{{ field(form, "category", "Category", maxlength=40, list="categories", placeholder="e.g. Burgers", cls="mb-0") }}</div>
+  <div class="col-sm-6">{{ field(form, "price", "Price (Rs)", type="number", attrs='min="1" step="0.01" inputmode="decimal"', cls="mb-0") }}</div>
+</div>
+<datalist id="categories">{% for c in categories %}<option value="{{ c }}">{% endfor %}</datalist>
+<div class="mt-3">
+{{ checkbox(form, "is_available", "Available now", cls="mb-2") }}
+{{ checkbox(form, "is_sick_food", "Light meal (show in the Sick Food section)", help="Don't describe an item as a medical treatment.") }}
+</div>
+<fieldset class="photo-field mt-3">
+  <legend class="form-label mb-2">Photo</legend>
+  <div class="photo-field-row">
+    {% if item and item.image_url %}
+    <img class="photo-field-preview" src="{{ item.image_url }}" alt="Current photo of {{ item.name }}" width="96" height="96">
+    {% else %}
+    <div class="photo-field-preview is-empty" aria-hidden="true">No photo</div>
+    {% endif %}
+    <div class="flex-grow-1">
+      <input class="form-control" type="file" name="photo" id="photo-{{ item.item_id if item else 'new' }}"
+             accept="image/jpeg,image/png,image/webp" aria-describedby="photo-help-{{ item.item_id if item else 'new' }}">
+      <div class="form-text" id="photo-help-{{ item.item_id if item else 'new' }}">JPG, PNG or WebP, up to 8 MB. It's cropped to a square, so keep the dish in the middle.</div>
+      {% if item and item.image_url %}
+      <div class="form-check mt-2">
+        <input class="form-check-input" type="checkbox" name="remove_photo" value="1" id="remove-photo-{{ item.item_id }}">
+        <label class="form-check-label" for="remove-photo-{{ item.item_id }}">Remove the current photo</label>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+</fieldset>

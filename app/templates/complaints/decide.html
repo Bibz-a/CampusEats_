@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf, status, order_lines, totals, timeline, textarea, field, checkbox %}
+{% block title %}Complaint {{ order.reference }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><a class="meta d-inline-block mb-2" href="{{ url_for('complaints.queue') }}">← Complaints</a>
+    <h1>Complaint · {{ order.reference }}</h1></div>
+  {{ status(complaint.status) }}
+</div>
+<div class="row g-4">
+  <div class="col-lg-7">
+    <div class="panel">
+      {% with c=complaint, show_student=true %}{% include "complaints/_card.html" %}{% endwith %}
+      <div class="notice">{% if complaint.vendor_response %}<strong>{{ order.outlet.name }}:</strong> {{ complaint.vendor_response }}{% else %}The outlet has not responded yet.{% endif %}</div>
+    </div>
+
+    {% if complaint.status in ("Open", "Under Review") %}
+      {% if complaint.status == "Open" %}
+        <form method="post" class="mt-3">{{ csrf() }}<input type="hidden" name="action" value="review">
+          <button class="btn btn-outline-primary" type="submit">Mark under review</button></form>
+      {% endif %}
+      <form method="post" class="panel" novalidate>
+        {{ csrf() }}
+        <h2 class="h3 mb-3">Decision</h2>
+        {{ textarea(form, "admin_response", "Written response to the student", rows=3, maxlength=2000) }}
+        <div class="form-check mb-3">
+          <input class="form-check-input" type="checkbox" id="give_refund" name="give_refund" {% if form.values.get("give_refund") %}checked{% endif %}>
+          <label class="form-check-label" for="give_refund">Approve a refund</label>
+        </div>
+        <div id="refund-fields">
+          <div class="row g-3">
+            <div class="col-sm-6">{{ field(form, "refund_amount", "Amount (Rs)", type="number", help="Up to " ~ (order.amount_paid|pkr) ~ " paid.", attrs='min="1" step="0.01" max="' ~ order.amount_paid ~ '"', cls="mb-0") }}</div>
+            <div class="col-sm-6">
+              {% set m = form.values.get("refund_method") or "credit" %}
+              <fieldset><legend class="form-label required">Settle as</legend>
+                <div class="form-check"><input class="form-check-input" type="radio" name="refund_method" id="rm-credit" value="credit" {% if m == "credit" %}checked{% endif %}>
+                  <label class="form-check-label" for="rm-credit">Credit at {{ order.outlet.name }}</label></div>
+                <div class="form-check"><input class="form-check-input" type="radio" name="refund_method" id="rm-cash" value="cash" {% if m == "cash" %}checked{% endif %}>
+                  <label class="form-check-label" for="rm-cash">Cash from the outlet</label></div>
+              </fieldset>
+              {% if form.errors.refund_method %}<div class="invalid-feedback d-block">{{ form.errors.refund_method }}</div>{% endif %}
+            </div>
+          </div>
+        </div>
+        <div class="d-flex gap-2 mt-3 flex-wrap">
+          <button class="btn btn-primary" type="submit" name="action" value="resolve">Resolve</button>
+          <button class="btn btn-outline-danger" type="submit" name="action" value="reject">Reject</button>
+        </div>
+      </form>
+    {% else %}
+      <div class="panel">
+        <h2 class="h3 mb-2">Decision</h2>
+        <p class="mb-1">{{ complaint.admin_response }}</p>
+        <div class="meta">{{ complaint.decided_at|dt }}</div>
+        {% if complaint.refund %}<div class="mt-2">Refund {{ complaint.refund.amount|pkr }} as {{ complaint.refund.method }}{% if complaint.refund.method == "cash" %} · {{ "paid" if complaint.refund.is_paid else "not yet paid" }}{% endif %}</div>{% endif %}
+      </div>
+    {% endif %}
+  </div>
+  <div class="col-lg-5">
+    <div class="panel">
+      <div class="panel-title"><h2 class="h3">Order</h2>{{ status(order.status) }}</div>
+      <div class="meta mb-2">{{ order.student.name }} · {{ order.fulfilment|capitalize }}{% if order.drop_off %} · {{ order.drop_off }}{% endif %}</div>
+      {{ order_lines(order) }}
+      <div class="divider"></div>
+      {{ totals(order) }}
+    </div>
+    <div class="panel">{{ timeline(order) }}</div>
+  </div>
+</div>
+{% endblock %}

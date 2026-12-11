@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% from "_macros.html" import status, empty %}
+{% block title %}Complaint queue{% endblock %}
+{% block content %}
+<div class="page-head"><h1>Complaints</h1></div>
+<h2 class="h3 mb-3">To decide</h2>
+{% if open_complaints %}
+  <div class="panel table-wrap mb-4">
+    <table class="table">
+      <thead><tr><th>Submitted</th><th>Order</th><th>Outlet</th><th>Category</th><th>Refund asked</th><th>Status</th><th></th></tr></thead>
+      <tbody>
+        {% for c in open_complaints %}
+          <tr><td class="mono small">{{ c.submitted_at|dt }}</td><td class="mono">{{ c.order.reference }}</td><td>{{ c.order.outlet.name }}</td>
+            <td>{{ c.category }}</td><td class="mono">{{ c.requested_refund|pkr if c.requested_refund else "—" }}</td><td>{{ status(c.status) }}</td>
+            <td class="text-end"><a class="btn btn-primary btn-sm" href="{{ url_for('complaints.decide', complaint_id=c.complaint_id) }}">Open</a></td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+{% else %}
+  <div class="mb-4">{{ empty("Nothing waiting.") }}</div>
+{% endif %}
+<h2 class="h3 mb-3">Decided</h2>
+{% if decided %}
+  <div class="panel table-wrap">
+    <table class="table">
+      <thead><tr><th>Decided</th><th>Order</th><th>Category</th><th>Refund</th><th>Status</th><th></th></tr></thead>
+      <tbody>
+        {% for c in decided %}
+          <tr><td class="mono small">{{ c.decided_at|dt }}</td><td class="mono">{{ c.order.reference }}</td><td>{{ c.category }}</td>
+            <td class="mono">{% if c.refund %}{{ c.refund.amount|pkr }} {{ c.refund.method }}{% else %}—{% endif %}</td><td>{{ status(c.status) }}</td>
+            <td class="text-end"><a class="btn btn-outline-primary btn-sm" href="{{ url_for('complaints.decide', complaint_id=c.complaint_id) }}">View</a></td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+{% else %}
+  {{ empty("No decisions yet.") }}
+{% endif %}
+{% endblock %}

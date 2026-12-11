@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf, stars, empty %}
+{% block title %}Reviews{% endblock %}
+{% block content %}
+<div class="page-head"><h1>Reviews</h1></div>
+{% if reviews %}
+<div class="panel table-wrap">
+  <table class="table">
+    <thead><tr><th>Outlet</th><th>Rating</th><th>Review</th><th>Date</th><th></th></tr></thead>
+    <tbody>
+      {% for r in reviews %}
+        <tr class="{{ 'opacity-50' if r.is_hidden }}">
+          <td>{{ r.outlet.name }}</td><td>{{ stars(r.rating) }}</td><td class="small">{{ r.comment or "—" }}</td>
+          <td class="mono small">{{ r.created_at|dt }}</td>
+          <td class="text-end"><form method="post" action="{{ url_for('reviews.toggle_hidden', review_id=r.review_id) }}">{{ csrf() }}
+            <button class="btn btn-sm {{ 'btn-outline-primary' if r.is_hidden else 'btn-outline-danger' }}" type="submit">{{ "Show" if r.is_hidden else "Hide" }}</button></form></td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}{{ empty("No reviews yet.") }}{% endif %}
+{% endblock %}

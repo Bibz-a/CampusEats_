@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% from "_macros.html" import status, empty %}
+{% block title %}Delivery history{% endblock %}
+{% block content %}
+<div class="page-head"><h1>History</h1></div>
+{% if deliveries %}
+<div class="panel table-wrap">
+  <table class="table">
+    <thead><tr><th>Order</th><th>Assigned</th><th>Drop-off</th><th>Delivered</th><th>Status</th></tr></thead>
+    <tbody>
+      {% for d in deliveries %}
+        <tr><td class="mono">{{ d.order.reference }}</td><td class="mono small">{{ d.assigned_at|dt }}</td>
+          <td>{{ d.order.drop_off }}</td><td class="mono small">{{ d.delivered_at|dt if d.delivered_at else "—" }}</td>
+          <td>{{ status(d.order.status) }}{% if d.failure_reason %}<div class="small text-danger">{{ d.failure_reason }}</div>{% endif %}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+  {{ empty("No completed deliveries yet.") }}
+{% endif %}
+{% endblock %}

@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% from "_macros.html" import status, order_lines, totals, timeline %}
+{% block title %}Order {{ order.reference }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><a class="meta d-inline-block mb-2" href="{{ url_for('admin.orders') }}">← Orders</a><h1>Order {{ order.reference }}</h1></div>
+  {{ status(order.status) }}
+</div>
+<div class="row g-4">
+  <div class="col-lg-7">
+    <div class="panel">
+      <dl class="kv mb-3">
+        <dt>Outlet</dt><dd>{{ order.outlet.name }}</dd>
+        <dt>Student</dt><dd>{{ order.student.name }} · {{ order.student.reg_no }}</dd>
+        <dt>Method</dt><dd>{{ order.fulfilment|capitalize }}{% if order.switched_to_pickup %} (switched from delivery){% endif %}</dd>
+        {% if order.is_delivery %}<dt>Drop-off</dt><dd>{{ order.drop_off }}</dd><dt>Phone</dt><dd>{{ order.contact_phone }}</dd>{% endif %}
+        {% if order.scheduled_for %}<dt>Scheduled</dt><dd>{{ order.scheduled_for|hm }}</dd>{% endif %}
+        {% if order.reject_reason %}<dt>Rejected</dt><dd>{{ order.reject_reason }}</dd>{% endif %}
+        {% for d in order.deliveries %}<dt>Rider</dt><dd>{{ d.rider.name }} · {{ d.response }}{% if d.failure_reason %} · {{ d.failure_reason }}{% endif %}</dd>{% endfor %}
+      </dl>
+      {{ order_lines(order) }}
+      <div class="divider"></div>
+      {{ totals(order) }}
+    </div>
+  </div>
+  <div class="col-lg-5"><div class="panel">{{ timeline(order) }}</div></div>
+</div>
+{% endblock %}

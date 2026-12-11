@@ -1,0 +1,121 @@
+{% macro csrf() %}<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{% endmacro %}
+
+{% macro _value(form, name) -%}
+  {%- if form and name in form.values and form.values[name] is not none -%}{{ form.values[name] }}
+  {%- elif form and form.data.get(name) -%}{{ form.data.get(name) }}{%- endif -%}
+{%- endmacro %}
+
+{% macro field(form, name, label, type="text", required=true, help=none, placeholder=none, maxlength=none, attrs="", keep=true, list=none, cls="mb-3") %}
+  {% set err = form.errors.get(name) if form else none %}
+  <div class="{{ cls }}">
+    <label class="form-label{% if required %} required{% endif %}" for="f-{{ name }}">{{ label }}</label>
+    <input id="f-{{ name }}" name="{{ name }}" type="{{ type }}"
+           class="form-control{% if err %} is-invalid{% endif %}"
+           {% if keep and type != "password" %}value="{{ _value(form, name) }}"{% endif %}
+           {% if required %}required{% endif %}
+           {% if placeholder %}placeholder="{{ placeholder }}"{% endif %}
+           {% if maxlength %}maxlength="{{ maxlength }}"{% endif %}
+           {% if list %}list="{{ list }}"{% endif %}
+           {% if err %}aria-invalid="true" aria-describedby="e-{{ name }}"{% elif help %}aria-describedby="h-{{ name }}"{% endif %}
+           {{ attrs|safe }}>
+    {% if err %}<div class="invalid-feedback d-block" id="e-{{ name }}">{{ err }}</div>
+    {% elif help %}<div class="form-text" id="h-{{ name }}">{{ help }}</div>{% endif %}
+  </div>
+{% endmacro %}
+
+{% macro textarea(form, name, label, required=true, rows=3, maxlength=none, help=none, cls="mb-3") %}
+  {% set err = form.errors.get(name) if form else none %}
+  <div class="{{ cls }}">
+    <label class="form-label{% if required %} required{% endif %}" for="f-{{ name }}">{{ label }}</label>
+    <textarea id="f-{{ name }}" name="{{ name }}" rows="{{ rows }}" class="form-control{% if err %} is-invalid{% endif %}"
+      {% if required %}required{% endif %} {% if maxlength %}maxlength="{{ maxlength }}"{% endif %}
+      {% if err %}aria-invalid="true" aria-describedby="e-{{ name }}"{% elif help %}aria-describedby="h-{{ name }}"{% endif %}>{{ _value(form, name) }}</textarea>
+    {% if err %}<div class="invalid-feedback d-block" id="e-{{ name }}">{{ err }}</div>
+    {% elif help %}<div class="form-text" id="h-{{ name }}">{{ help }}</div>{% endif %}
+  </div>
+{% endmacro %}
+
+{% macro select(form, name, label, options, required=true, placeholder="Choose…", cls="mb-3") %}
+  {% set err = form.errors.get(name) if form else none %}
+  {% set current = _value(form, name)|string %}
+  <div class="{{ cls }}">
+    <label class="form-label{% if required %} required{% endif %}" for="f-{{ name }}">{{ label }}</label>
+    <select id="f-{{ name }}" name="{{ name }}" class="form-select{% if err %} is-invalid{% endif %}" {% if required %}required{% endif %}
+      {% if err %}aria-invalid="true" aria-describedby="e-{{ name }}"{% endif %}>
+      {% if placeholder %}<option value="">{{ placeholder }}</option>{% endif %}
+      {% for value, text in options %}
+        <option value="{{ value }}" {% if value|string == current %}selected{% endif %}>{{ text }}</option>
+      {% endfor %}
+    </select>
+    {% if err %}<div class="invalid-feedback d-block" id="e-{{ name }}">{{ err }}</div>{% endif %}
+  </div>
+{% endmacro %}
+
+{% macro checkbox(form, name, label, help=none, cls="mb-3") %}
+  {% set err = form.errors.get(name) if form else none %}
+  {% set checked = form and (form.values.get(name) is true or form.data.get(name) in ("on", "1", True)) %}
+  <div class="form-check {{ cls }}">
+    <input class="form-check-input{% if err %} is-invalid{% endif %}" type="checkbox" id="f-{{ name }}" name="{{ name }}" {% if checked %}checked{% endif %}
+      {% if err %}aria-invalid="true" aria-describedby="e-{{ name }}"{% endif %}>
+    <label class="form-check-label" for="f-{{ name }}">{{ label }}</label>
+    {% if err %}<div class="invalid-feedback d-block" id="e-{{ name }}">{{ err }}</div>
+    {% elif help %}<div class="form-text">{{ help }}</div>{% endif %}
+  </div>
+{% endmacro %}
+
+{% macro status(value) %}<span class="status {{ value|status_class }}">{{ value }}</span>{% endmacro %}
+
+{% macro outlet_state(outlet) %}
+  {% set s = outlet.state %}<span class="state state-{{ s|lower }}">{{ s }}</span>
+{% endmacro %}
+
+{% macro stars(rating) %}<span class="stars" aria-label="{{ rating }} out of 5">{% for i in range(5) %}{{ "★" if i < rating else "☆" }}{% endfor %}</span>{% endmacro %}
+
+{% macro empty(text) %}<div class="empty">{{ text }}</div>{% endmacro %}
+
+{% macro order_lines(order) %}
+  <ul class="list-unstyled lines mb-0">
+    {% for li in order.items %}
+      <li>{{ li.quantity }} × {{ li.item_name }} <span class="text-muted">· {{ li.line_total|pkr }}</span>
+        {% if li.instruction %}<div class="instr">“{{ li.instruction }}”</div>{% endif %}</li>
+    {% endfor %}
+  </ul>
+{% endmacro %}
+
+{% macro totals(order) %}
+  <div class="summary-row"><span>Subtotal</span><span class="mono">{{ order.subtotal|pkr }}</span></div>
+  {% if order.is_delivery or order.delivery_charge > 0 %}
+  <div class="summary-row"><span>Delivery charge</span><span class="mono">{{ order.delivery_charge|pkr }}</span></div>
+  {% endif %}
+  {% if order.credit_applied > 0 %}
+  <div class="summary-row"><span>Refund credit</span><span class="mono">− {{ order.credit_applied|pkr }}</span></div>
+  {% endif %}
+  <div class="summary-row total"><span>Pay in cash</span><span class="price">{{ order.total|pkr }}</span></div>
+{% endmacro %}
+
+{% macro timeline(order) %}
+  <ol class="timeline">
+    {% for h in order.history %}
+      <li class="{% if loop.last %}current{% endif %}">
+        <div class="t-status">{{ h.status }}</div>
+        <div class="meta">{{ h.changed_at|dt }}</div>
+        {% if h.note %}<div class="small">{{ h.note }}</div>{% endif %}
+      </li>
+    {% endfor %}
+  </ol>
+{% endmacro %}
+
+{# Food photo, or a plate with the dish initials when there is no photo. #}
+{% macro photo(item, cls="item-photo") %}
+  {% if item.image_url %}
+    <img class="{{ cls }}" src="{{ item.image_url }}" alt="" loading="lazy" width="720" height="720">
+  {% else %}
+    <div class="{{ cls }} is-placeholder" aria-hidden="true"><span>{{ (item.name.split()|map("first")|select("upper")|join(""))[:2] }}</span></div>
+  {% endif %}
+{% endmacro %}
+
+{# Price, with the menu price struck through while a special runs. #}
+{% macro item_price(item) %}
+  {% if item.special %}<span class="price">{{ item.current_price|pkr }}</span> <s class="was">{{ item.price|pkr }}</s>
+  {% else %}<span class="price">{{ item.price|pkr }}</span>{% endif %}
+{% endmacro %}

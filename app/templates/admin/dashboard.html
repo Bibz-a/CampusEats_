@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% from "_macros.html" import outlet_state, status %}
+{% block title %}Dashboard{% endblock %}
+{% block content %}
+<div class="page-head"><h1>Today</h1></div>
+<div class="row g-3 mb-4">
+  <div class="col-6 col-md-4"><div class="stat"><div class="n">{{ total_today }}</div><div class="l">Orders today</div></div></div>
+  <div class="col-6 col-md-4"><a class="stat d-block text-decoration-none" href="{{ url_for('complaints.queue') }}"><div class="n">{{ open_complaints }}</div><div class="l">Open complaints</div></a></div>
+  <div class="col-12 col-md-4"><div class="stat"><div class="n">{{ outlets|length }}</div><div class="l">Active outlets</div></div></div>
+</div>
+<div class="row g-4">
+  <div class="col-lg-6">
+    <div class="panel">
+      <h2 class="h3 mb-3">Orders by status</h2>
+      <table class="table">
+        <tbody>
+          {% for s in statuses %}
+            <tr><td>{{ status(s) }}</td><td class="text-end mono fw-bold">
+              {% if counts.get(s) %}<a href="{{ url_for('admin.orders', status=s, date=today) }}">{{ counts.get(s) }}</a>{% else %}0{% endif %}</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  <div class="col-lg-6">
+    <div class="panel">
+      <h2 class="h3 mb-3">Outlets</h2>
+      <table class="table">
+        <tbody>
+          {% for o in outlets %}
+            <tr><td><strong>{{ o.name }}</strong><div class="meta">{{ o.hours_label }}</div></td>
+              <td class="text-end">{{ outlet_state(o) }}</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

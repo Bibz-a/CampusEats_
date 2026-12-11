@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf, status, order_lines, empty %}
+{% block title %}Deliveries{% endblock %}
+{% block autorefresh %}1{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Deliveries</h1>
+    <div class="meta mt-2">{{ current_user.outlet.name }} · {{ active_count }} of {{ max_active }} active</div>
+  </div>
+  <form method="post" action="{{ url_for('delivery.availability') }}">
+    {{ csrf() }}
+    {% if current_user.is_available %}
+      <input type="hidden" name="available" value="0">
+      <span class="state state-open me-2">Available</span>
+      <button class="btn btn-outline-danger btn-sm" type="submit">Go unavailable</button>
+    {% else %}
+      <input type="hidden" name="available" value="1">
+      <span class="state state-closed me-2">Unavailable</span>
+      <button class="btn btn-primary btn-sm" type="submit">Go available</button>
+    {% endif %}
+  </form>
+</div>
+
+{% macro details(o) %}
+  <dl class="kv mb-3">
+    <dt>Pickup</dt><dd>{{ o.outlet.name }}{% if o.outlet.location %} · {{ o.outlet.location }}{% endif %}</dd>
+    <dt>Student</dt><dd>{{ o.student.name }}</dd>
+    <dt>Phone</dt><dd><a href="tel:{{ o.contact_phone }}">{{ o.contact_phone }}</a></dd>
+    <dt>Drop-off</dt><dd><strong>{{ o.drop_off }}</strong></dd>
+    <dt>Collect</dt><dd class="price">{{ o.total|pkr }} cash</dd>
+  </dl>
+  {{ order_lines(o) }}
+{% endmacro %}
+
+{% if requests %}
+  <h2 class="h3 mb-3">New requests</h2>
+  <div class="row g-3 mb-4">
+    {% for d in requests %}{% set o = d.order %}
+      <div class="col-lg-6"><article class="order-card is-new h-100">
+        <div class="d-flex justify-content-between mb-2"><span class="mono fw-bold fs-5">{{ o.reference }}</span>{{ status(o.status) }}</div>
+        {{ details(o) }}
+        <div class="d-flex gap-2 mt-3">
+          <form method="post" action="{{ url_for('delivery.respond', delivery_id=d.delivery_id) }}" class="flex-grow-1">{{ csrf() }}
+            <input type="hidden" name="decision" value="accept"><button class="btn btn-primary w-100" type="submit">Accept</button></form>
+          <form method="post" action="{{ url_for('delivery.respond', delivery_id=d.delivery_id) }}">{{ csrf() }}
+            <input type="hidden" name="decision" value="decline"><button class="btn btn-outline-danger" type="submit">Decline</button></form>
+        </div>
+      </article></div>
+    {% endfor %}
+  </div>
+{% endif %}
+
+<h2 class="h3 mb-3">My deliveries</h2>
+{% if active %}
+  <div class="row g-3">
+    {% for d in active %}{% set o = d.order %}
+      {% set next_step = {"Ready": ("Picked Up", "Picked up"), "Picked Up": ("Out for Delivery", "On my way"), "Out for Delivery": ("Arrived", "Arrived"), "Arrived": ("Delivered", "Handed over and paid")}.get(o.status) %}
+      <div class="col-lg-6"><article class="order-card h-100">
+        <div class="d-flex justify-content-between mb-2"><span class="mono fw-bold fs-5">{{ o.reference }}</span>{{ status(o.status) }}</div>
+        {{ details(o) }}
+        <div class="mt-3">
+          {% if next_step %}
+            <form method="post" action="{{ url_for('delivery.set_status', delivery_id=d.delivery_id) }}">{{ csrf() }}
+              <input type="hidden" name="status" value="{{ next_step[0] }}">
+              <button class="btn btn-primary w-100 btn-lg" type="submit">{{ next_step[1] }}</button></form>
+          {% else %}
+            <div class="notice">Waiting for the outlet to mark this order ready.</div>
+          {% endif %}
+          {% if o.status in ("Out for Delivery", "Arrived") %}
+            <details class="mt-3">
+              <summary class="small text-danger">Can't hand over</summary>
+              <form method="post" action="{{ url_for('delivery.failed', delivery_id=d.delivery_id) }}" class="mt-2">
+                {{ csrf() }}
+                <label class="form-label small required" for="fr-{{ d.delivery_id }}">Reason</label>
+                <select class="form-select mb-2" id="fr-{{ d.delivery_id }}" name="reason" required>
+                  {% for key, label in reasons.items() %}<option value="{{ key }}">{{ label }}</option>{% endfor %}
+                </select>
+                <label class="form-label small" for="fn-{{ d.delivery_id }}">Note</label>
+                <input class="form-control mb-2" id="fn-{{ d.delivery_id }}" name="note" maxlength="150">
+                <div class="form-check mb-2">
+                  <input class="form-check-input" type="checkbox" id="fs-{{ d.delivery_id }}" name="steps_done" required>
+                  <label class="form-check-label small" for="fs-{{ d.delivery_id }}">I waited at least 10 minutes and called the student twice.</label>
+                </div>
+                <button class="btn btn-outline-danger btn-sm" type="submit">Report failed delivery</button>
+              </form>
+            </details>
+          {% endif %}
+        </div>
+      </article></div>
+    {% endfor %}
+  </div>
+{% else %}
+  {{ empty("No deliveries right now.") }}
+{% endif %}
+{% endblock %}

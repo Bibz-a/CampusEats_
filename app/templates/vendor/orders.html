@@ -1,0 +1,130 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf, status, order_lines, totals, empty, outlet_state %}
+{% block title %}Orders{% endblock %}
+{% block autorefresh %}1{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>{{ outlet.name }}</h1>
+    <div class="d-flex gap-2 align-items-center mt-2 mono">{{ outlet_state(outlet) }}
+      <span>{{ outlet.hours_label }}</span>
+      <span>{{ riders|length }} of {{ all_riders|length }} riders available</span></div>
+  </div>
+  <form method="post" action="{{ url_for('vendor.toggle_pause') }}">
+    {{ csrf() }}<input type="hidden" name="next" value="{{ url_for('vendor.orders') }}">
+    {% if outlet.is_paused %}
+      <button class="btn btn-yellow" type="submit">Resume new orders</button>
+    {% else %}
+      <button class="btn btn-outline-danger" type="submit" data-busy="Pausing…">Pause new orders</button>
+    {% endif %}
+  </form>
+</div>
+
+{% if active %}
+<div class="row g-3">
+  {% for o in active %}
+    <div class="col-xl-6" id="order-{{ o.reference }}">
+      <article class="order-card h-100{% if o.status == 'Pending' %} is-new{% endif %}" aria-label="Order {{ o.reference }}">
+        <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+          <div>
+            <div class="mono fw-bold fs-5">{{ o.reference }}</div>
+            <div class="meta">{{ o.placed_at|dt }}</div>
+          </div>
+          {{ status(o.status) }}
+        </div>
+        <dl class="kv mb-3">
+          <dt>Student</dt><dd>{{ o.student.name }}</dd>
+          <dt>Method</dt><dd><strong>{{ "Delivery" if o.is_delivery else "Pickup" }}</strong>{% if o.switched_to_pickup %} <span class="meta">(switched)</span>{% endif %}</dd>
+          {% if o.is_delivery %}<dt>Drop-off</dt><dd>{{ o.drop_off }}</dd><dt>Phone</dt><dd>{{ o.contact_phone }}</dd>{% endif %}
+          <dt>Time</dt><dd>{% if o.scheduled_for %}<strong>Scheduled for {{ o.scheduled_for|hm }}</strong>{% else %}Now{% endif %}</dd>
+          {% if o.prep_minutes %}<dt>Estimate</dt><dd>{{ o.prep_minutes }} min</dd>{% endif %}
+        </dl>
+        {{ order_lines(o) }}
+        <div class="divider"></div>
+        {{ totals(o) }}
+
+        <div class="mt-3 d-grid gap-2">
+        {% if o.status == "Pending" %}
+          <form method="post" action="{{ url_for('vendor.accept', ref=o.reference) }}" class="d-flex gap-2 align-items-end">
+            {{ csrf() }}
+            <div class="flex-grow-1">
+              <label class="form-label small required" for="pm-{{ o.reference }}">Ready in (minutes)</label>
+              <input class="form-control" id="pm-{{ o.reference }}" type="number" name="prep_minutes" min="1" max="240" value="15" required>
+            </div>
+            <button class="btn btn-primary" type="submit">Accept</button>
+          </form>
+          <details>
+            <summary class="small text-danger">Reject this order</summary>
+            <form method="post" action="{{ url_for('vendor.reject', ref=o.reference) }}" class="d-flex gap-2 align-items-end mt-2">
+              {{ csrf() }}
+              <div class="flex-grow-1">
+                <label class="form-label small required" for="rr-{{ o.reference }}">Reason shown to the student</label>
+                <input class="form-control" id="rr-{{ o.reference }}" name="reason" maxlength="200" required placeholder="e.g. Out of chicken">
+              </div>
+              <button class="btn btn-outline-danger" type="submit">Reject</button>
+            </form>
+          </details>
+        {% elif o.status == "Accepted" %}
+          <form method="post" action="{{ url_for('vendor.set_status', ref=o.reference) }}">{{ csrf() }}
+            <input type="hidden" name="status" value="Preparing"><button class="btn btn-primary w-100" type="submit">Start preparing</button></form>
+        {% elif o.status == "Preparing" %}
+          <form method="post" action="{{ url_for('vendor.set_status', ref=o.reference) }}">{{ csrf() }}
+            <input type="hidden" name="status" value="Ready"><button class="btn btn-primary w-100" type="submit">Mark ready</button></form>
+        {% elif o.status == "Ready" and not o.is_delivery %}
+          <form method="post" action="{{ url_for('vendor.set_status', ref=o.reference) }}">{{ csrf() }}
+            <input type="hidden" name="status" value="Completed"><button class="btn btn-primary w-100" type="submit">Collected and paid</button></form>
+        {% endif %}
+
+        {% if o.is_delivery and o.status in ("Accepted", "Preparing", "Ready") %}
+          {% set d = o.current_delivery %}
+          <div class="notice">
+            {% for old in o.deliveries if old.response == "declined" %}<div class="small text-danger">Declined by {{ old.rider.name }}</div>{% endfor %}
+            {% if d and d.response == "pending" %}
+              Waiting for <strong>{{ d.rider.name }}</strong> to accept.
+            {% elif d and d.response == "accepted" %}
+              <strong>{{ d.rider.name }}</strong> will pick this up{% if o.status != "Ready" %} when it's ready{% endif %}.
+            {% elif riders %}
+              <form method="post" action="{{ url_for('vendor.assign', ref=o.reference) }}" class="d-flex gap-2 align-items-end">
+                {{ csrf() }}
+                <div class="flex-grow-1">
+                  <label class="form-label small required" for="rd-{{ o.reference }}">Rider</label>
+                  <select class="form-select" id="rd-{{ o.reference }}" name="rider_id" required>
+                    {% for r in riders %}<option value="{{ r.user_id }}">{{ r.name }}</option>{% endfor %}
+                  </select>
+                </div>
+                <button class="btn btn-primary" type="submit">Assign</button>
+              </form>
+            {% else %}
+              <div class="mb-2">No rider is available.</div>
+              <form method="post" action="{{ url_for('vendor.to_pickup', ref=o.reference) }}" data-confirm="Switch {{ o.reference }} to pickup? The delivery charge will be removed and the student told.">
+                {{ csrf() }}<button class="btn btn-outline-primary btn-sm" type="submit">Switch to pickup</button>
+              </form>
+            {% endif %}
+          </div>
+        {% elif o.is_delivery and o.current_delivery %}
+          <div class="meta">Rider: {{ o.current_delivery.rider.name }}</div>
+        {% endif %}
+        </div>
+      </article>
+    </div>
+  {% endfor %}
+</div>
+{% else %}
+  {{ empty("No active orders. New orders appear here with a sound.") }}
+{% endif %}
+
+{% if recent %}
+  <h2 class="h3 mt-5 mb-3">Finished in the last 3 hours</h2>
+  <div class="panel table-wrap">
+    <table class="table">
+      <thead><tr><th>Order</th><th>Student</th><th>Method</th><th>Total</th><th>Status</th></tr></thead>
+      <tbody>
+        {% for o in recent %}
+          <tr><td class="mono">{{ o.reference }}</td><td>{{ o.student.name }}</td><td>{{ o.fulfilment|capitalize }}</td>
+            <td class="mono">{{ o.total|pkr }}</td><td>{{ status(o.status) }}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+{% endif %}
+{% endblock %}

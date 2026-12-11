@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf, empty, outlet_state %}
+{% block title %}Cart{% endblock %}
+{% block content %}
+<div class="page-head"><h1>Your cart</h1></div>
+{% if lines %}
+<div class="row g-4">
+  <div class="col-lg-8">
+    <div class="panel">
+      <div class="panel-title">
+        <h2 class="h3"><a href="{{ url_for('marketplace.outlet', outlet_id=outlet.outlet_id) }}" class="text-decoration-none">{{ outlet.name }}</a></h2>
+        {{ outlet_state(outlet) }}
+      </div>
+      {% for item, qty, instruction in lines %}
+        <div class="py-3 {% if not loop.first %}border-top{% endif %}">
+          <div class="d-flex justify-content-between gap-2">
+            <strong>{{ item.name }}{% if not item.is_available %} <span class="tag tag-off">Unavailable</span>{% endif %}</strong>
+            <span class="price">{{ (item.current_price * qty)|pkr }}</span>
+          </div>
+          <form method="post" action="{{ url_for('ordering.cart_update') }}" class="row g-2 align-items-end mt-1">
+            {{ csrf() }}<input type="hidden" name="item_id" value="{{ item.item_id }}">
+            <div class="col-4 col-sm-2">
+              <label class="form-label small" for="q-{{ item.item_id }}">Qty</label>
+              <input class="form-control form-control-sm" id="q-{{ item.item_id }}" type="number" name="qty" value="{{ qty }}" min="1" max="{{ max_qty }}" required>
+            </div>
+            <div class="col-8 col-sm-7">
+              <label class="form-label small" for="i-{{ item.item_id }}">Preparation note</label>
+              <input class="form-control form-control-sm" id="i-{{ item.item_id }}" name="instruction" value="{{ instruction }}" maxlength="200" placeholder="e.g. no onions">
+            </div>
+            <div class="col-12 col-sm-3 d-flex gap-2">
+              <button class="btn btn-outline-primary btn-sm flex-grow-1" type="submit">Update</button>
+            </div>
+          </form>
+          <form method="post" action="{{ url_for('ordering.cart_remove') }}" class="mt-1">
+            {{ csrf() }}<input type="hidden" name="item_id" value="{{ item.item_id }}">
+            <button class="btn btn-link btn-sm p-0 text-danger" type="submit">Remove</button>
+          </form>
+        </div>
+      {% endfor %}
+    </div>
+    <form method="post" action="{{ url_for('ordering.cart_clear') }}" class="mt-2" data-confirm="Empty your cart?">
+      {{ csrf() }}<button class="btn btn-link btn-sm" type="submit">Empty cart</button>
+    </form>
+  </div>
+  <div class="col-lg-4">
+    <div class="panel">
+      <div class="summary-row"><span>Subtotal</span><span class="mono">{{ subtotal|pkr }}</span></div>
+      <div class="meta mb-3">Delivery charge, if any, is added at checkout.</div>
+      {% for p in problems %}<div class="flash flash-danger mb-2 small">{{ p }}</div>{% endfor %}
+      {% if problems %}
+        <button class="btn btn-primary w-100" disabled>Checkout</button>
+      {% else %}
+        <a class="btn btn-primary w-100" href="{{ url_for('ordering.checkout') }}">Checkout</a>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% else %}
+  {{ empty("Your cart is empty.") }}
+  <div class="text-center mt-3"><a class="btn btn-primary" href="{{ url_for('marketplace.index') }}">Browse outlets</a></div>
+{% endif %}
+{% endblock %}
