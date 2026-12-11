@@ -69,6 +69,13 @@ To create a real administrator: `flask --app wsgi create-admin --email you@examp
 
 ## Hosting from GitHub
 
+[![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/Bibz-a/CampusEats_?quickstart=1)
+[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/Bibz-a/CampusEats_)
+
+**Codespaces (runs on GitHub, under your account):** click the first button, then **Create codespace**. The app installs and starts by itself (about 2 minutes) and opens at `https://<codespace-name>-5000.app.github.dev`. The terminal prints the demo password. The link only works for your GitHub account until you set port 5000 to **Public** in the Ports tab. A codespace stops after 30 idle minutes and uses your free Codespaces hours; restart it from github.com/codespaces.
+
+**Render (always-on public link):** click the second button. It uses `render.yaml` and is described below.
+
 GitHub Pages only serves static files, so it cannot run this app. The repository instead:
 
 1. Runs the tests on SQLite and PostgreSQL 16 on every push (`.github/workflows/ci.yml`).
