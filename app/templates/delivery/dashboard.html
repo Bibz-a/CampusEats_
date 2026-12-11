@@ -33,6 +33,12 @@
   {{ order_lines(o) }}
 {% endmacro %}
 
+{% macro step_button(d, value, label, cls="btn-primary w-100 btn-lg") %}
+  <form method="post" action="{{ url_for('delivery.set_status', delivery_id=d.delivery_id) }}">{{ csrf() }}
+    <input type="hidden" name="status" value="{{ value }}">
+    <button class="btn {{ cls }}" type="submit">{{ label }}</button></form>
+{% endmacro %}
+
 {% if requests %}
   <h2 class="h3 mb-3">New requests</h2>
   <div class="row g-3 mb-4">
@@ -46,6 +52,10 @@
           <form method="post" action="{{ url_for('delivery.respond', delivery_id=d.delivery_id) }}">{{ csrf() }}
             <input type="hidden" name="decision" value="decline"><button class="btn btn-outline-danger" type="submit">Decline</button></form>
         </div>
+        {% if o.status == "Ready" %}
+          {# FR-DEL-06: collecting a ready order also accepts it. #}
+          <div class="mt-2">{{ step_button(d, "Picked Up", "Picked up", "btn-outline-primary w-100") }}</div>
+        {% endif %}
       </article></div>
     {% endfor %}
   </div>
@@ -56,18 +66,21 @@
   <div class="row g-3">
     {% for d in active %}{% set o = d.order %}
       {% set next_step = {"Ready": ("Picked Up", "Picked up"), "Picked Up": ("Out for Delivery", "On my way"), "Out for Delivery": ("Arrived", "Arrived"), "Arrived": ("Delivered", "Handed over and paid")}.get(o.status) %}
+      {% set on_the_way = o.status in ("Picked Up", "Out for Delivery", "Arrived") %}
       <div class="col-lg-6"><article class="order-card h-100">
         <div class="d-flex justify-content-between mb-2"><span class="mono fw-bold fs-5">{{ o.reference }}</span>{{ status(o.status) }}</div>
         {{ details(o) }}
         <div class="mt-3">
           {% if next_step %}
-            <form method="post" action="{{ url_for('delivery.set_status', delivery_id=d.delivery_id) }}">{{ csrf() }}
-              <input type="hidden" name="status" value="{{ next_step[0] }}">
-              <button class="btn btn-primary w-100 btn-lg" type="submit">{{ next_step[1] }}</button></form>
+            {{ step_button(d, next_step[0], next_step[1]) }}
+            {# Out for Delivery and Arrived are optional (SRS Figures 7 and 10). #}
+            {% if o.status in ("Picked Up", "Out for Delivery") %}
+              <div class="mt-2">{{ step_button(d, "Delivered", "Handed over and paid", "btn-outline-primary w-100") }}</div>
+            {% endif %}
           {% else %}
             <div class="notice">Waiting for the outlet to mark this order ready.</div>
           {% endif %}
-          {% if o.status in ("Out for Delivery", "Arrived") %}
+          {% if on_the_way %}
             <details class="mt-3">
               <summary class="small text-danger">Can't hand over</summary>
               <form method="post" action="{{ url_for('delivery.failed', delivery_id=d.delivery_id) }}" class="mt-2">

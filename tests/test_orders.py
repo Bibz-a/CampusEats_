@@ -275,7 +275,7 @@ def test_illegal_transitions_are_refused(client, world):
     vendor_post(client, order.reference, "assign", rider_id=world["users"]["rider"].user_id)
     login(client, world["users"]["rider"])
     d = rider_delivery(order)
-    client.post(f"/rider/deliveries/{d.delivery_id}/status", data={"status": "Picked Up"})  # not accepted yet
+    client.post(f"/rider/deliveries/{d.delivery_id}/status", data={"status": "Delivered"})  # not picked up
     client.post(f"/rider/deliveries/{d.delivery_id}/respond", data={"decision": "accept"})
     client.post(f"/rider/deliveries/{d.delivery_id}/status", data={"status": "Picked Up"})  # order not Ready
     client.post(f"/rider/deliveries/{d.delivery_id}/status", data={"status": "Delivered"})
@@ -367,6 +367,53 @@ def test_failed_delivery_requires_br09_steps(client, world):
     client.post(f"/rider/deliveries/{d.delivery_id}/failed", data={"reason": "no_answer", "steps_done": "on"})
     o = db.session.get(Order, order.order_id)
     assert o.status == "Failed Delivery" and rider_delivery(o).failure_reason == "Student not answering"
+
+
+def _ready_and_assigned(client, world):
+    order = place_delivery_order(client, world)
+    login(client, world["users"]["vendor"])
+    for step in [("accept", {"prep_minutes": 5}), ("status", {"status": "Preparing"}), ("status", {"status": "Ready"})]:
+        vendor_post(client, order.reference, step[0], **step[1])
+    vendor_post(client, order.reference, "assign", rider_id=world["users"]["rider"].user_id)
+    login(client, world["users"]["rider"])
+    return order, rider_delivery(order)
+
+
+def test_rider_can_pick_up_without_accepting_and_skip_optional_steps(client, world):
+    """FR-DEL-06 and FR-DEL-09, SRS Figures 7 and 10."""
+    order, d = _ready_and_assigned(client, world)
+    page = client.get("/rider/").get_data(as_text=True)
+    assert "Picked up" in page                      # offered on the new request
+    client.post(f"/rider/deliveries/{d.delivery_id}/status", data={"status": "Picked Up"})
+    o = db.session.get(Order, order.order_id)
+    assert o.status == "Picked Up" and rider_delivery(o).response == "accepted"
+    page = client.get("/rider/").get_data(as_text=True)
+    assert "Handed over and paid" in page           # Out for Delivery and Arrived can be skipped
+    client.post(f"/rider/deliveries/{d.delivery_id}/status", data={"status": "Delivered"})
+    o = db.session.get(Order, order.order_id)
+    assert o.status == "Delivered"
+    assert [h.status for h in o.history][-2:] == ["Picked Up", "Delivered"]
+
+
+def test_rider_can_deliver_from_out_for_delivery(client, world):
+    order, d = _ready_and_assigned(client, world)
+    for s in ["Picked Up", "Out for Delivery", "Delivered"]:
+        client.post(f"/rider/deliveries/{d.delivery_id}/status", data={"status": s})
+    assert db.session.get(Order, order.order_id).status == "Delivered"
+
+
+def test_failed_delivery_can_be_reported_from_picked_up(client, world):
+    order, d = _ready_and_assigned(client, world)
+    client.post(f"/rider/deliveries/{d.delivery_id}/status", data={"status": "Picked Up"})
+    client.post(f"/rider/deliveries/{d.delivery_id}/failed", data={"reason": "location_unclear", "steps_done": "on"})
+    assert db.session.get(Order, order.order_id).status == "Failed Delivery"
+
+
+def test_declined_rider_cannot_pick_up(client, world):
+    order, d = _ready_and_assigned(client, world)
+    client.post(f"/rider/deliveries/{d.delivery_id}/respond", data={"decision": "decline"})
+    client.post(f"/rider/deliveries/{d.delivery_id}/status", data={"status": "Picked Up"})
+    assert db.session.get(Order, order.order_id).status == "Ready"
 
 
 def test_status_json_and_live_endpoints(client, world):

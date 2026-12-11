@@ -37,7 +37,12 @@ TRANSITIONS = {
     (READY, PICKED_UP): "rider",
     (PICKED_UP, OUT_FOR_DELIVERY): "rider",
     (OUT_FOR_DELIVERY, ARRIVED): "rider",
+    # Figures 7 and 10: Out for Delivery and Arrived are optional, so the rider can hand over
+    # or report a failure from any step of "Delivery in Progress".
+    (PICKED_UP, DELIVERED): "rider",
+    (OUT_FOR_DELIVERY, DELIVERED): "rider",
     (ARRIVED, DELIVERED): "rider",
+    (PICKED_UP, FAILED_DELIVERY): "rider",
     (OUT_FOR_DELIVERY, FAILED_DELIVERY): "rider",
     (ARRIVED, FAILED_DELIVERY): "rider",
 }
@@ -402,8 +407,12 @@ def respond_to_delivery(delivery, rider, accept):
 def advance_delivery(delivery, rider, new_status):
     delivery = _rider_delivery(delivery, rider)
     order = delivery.order
-    if delivery.response != "accepted":
-        raise OrderError("Accept the delivery first.")
+    if delivery.response == "declined":
+        raise OrderError("You declined this delivery.")
+    # FR-DEL-06: a rider can pick up an assigned order without pressing Accept first;
+    # picking it up counts as accepting it.
+    if delivery.response != "accepted" and new_status != PICKED_UP:
+        raise OrderError("Pick up the order first.")
     if new_status not in (PICKED_UP, OUT_FOR_DELIVERY, ARRIVED, DELIVERED):
         raise OrderError("Unknown status.")
     if new_status == PICKED_UP:
@@ -413,6 +422,9 @@ def advance_delivery(delivery, rider, new_status):
             raise OrderError(f"You already have {MAX_ACTIVE_DELIVERIES} active deliveries.")
     _transition(order, new_status, rider)
     if new_status == PICKED_UP:
+        if delivery.response == "pending":
+            delivery.response = "accepted"
+            delivery.responded_at = now()
         delivery.picked_up_at = now()
     elif new_status == DELIVERED:
         delivery.delivered_at = now()
@@ -432,7 +444,7 @@ def report_failure(delivery, rider, reason_key, note, steps_done):
     delivery = _rider_delivery(delivery, rider)
     order = delivery.order
     if delivery.response != "accepted":
-        raise OrderError("Accept the delivery first.")
+        raise OrderError("Pick up the order first.")
     reason = FAILURE_REASONS[reason_key] + (f": {note}" if note else "")
     _transition(order, FAILED_DELIVERY, rider, note=reason[:200])
     delivery.failure_reason = reason[:200]
