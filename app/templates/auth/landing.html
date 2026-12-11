@@ -36,7 +36,8 @@
 
 <div class="strip" aria-hidden="true">
   <div class="strip-run">
-    {% for _ in range(2) %}<span>Browse</span><span>Order</span><span>Track</span><span>Collect</span><span>Delivered</span>{% endfor %}
+    {# Two identical halves, each wider than any screen, so sliding by half loops without a gap. #}
+    {% for _ in range(2) %}<div class="strip-half">{% for _ in range(5) %}<span>Browse</span><span>Order</span><span>Track</span><span>Collect</span><span>Delivered</span>{% endfor %}</div>{% endfor %}
   </div>
 </div>
 

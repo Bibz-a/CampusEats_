@@ -179,7 +179,8 @@ h4, h5, .h4, .h5 { font-family: var(--display); font-stretch: 85%; font-weight: 
 .slider.is-static .dish { transform: none; scroll-snap-align: center; }
 
 .strip { background: var(--yellow); color: var(--blue); overflow: hidden; white-space: nowrap; border-bottom: 2px solid var(--blue); }
-.strip-run { display: inline-block; animation: marquee 28s linear infinite; }
+.strip-run { display: flex; width: max-content; animation: marquee 140s linear infinite; }
+.strip-half { display: flex; flex: none; }
 .strip span { font-family: var(--display); font-stretch: 70%; font-weight: 900; text-transform: uppercase;
   font-size: 1.6rem; padding: .55rem 1.25rem; display: inline-block; }
 .strip span:nth-child(even) { color: var(--ink); }
