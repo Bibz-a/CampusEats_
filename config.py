@@ -15,11 +15,28 @@ def normalize_db_url(url):
     return url
 
 
+def require_ssl_for_supabase(url):
+    """Supabase databases are reached over the internet, so always connect with SSL."""
+    if "supabase." in url and "sslmode=" not in url:
+        url += ("&" if "?" in url else "?") + "sslmode=require"
+    return url
+
+
 def _database_url():
     url = os.environ.get("DATABASE_URL", "").strip()
     if not url:
         return "sqlite:///" + os.path.join(BASE_DIR, "instance", "campus_food.db")
-    return normalize_db_url(url)
+    return require_ssl_for_supabase(normalize_db_url(url))
+
+
+def _engine_options():
+    # pool_pre_ping and pool_recycle replace connections a hosted database or its pooler closed while idle.
+    options = {"pool_pre_ping": True, "pool_recycle": 300}
+    # DB_POOL_SIZE keeps the app under a hosted plan's connection limit (Supabase free: keep it small).
+    if os.environ.get("DB_POOL_SIZE") and os.environ.get("DATABASE_URL", "").strip():
+        options["pool_size"] = int(os.environ["DB_POOL_SIZE"])
+        options["max_overflow"] = int(os.environ.get("DB_MAX_OVERFLOW", "2"))
+    return options
 
 
 class Config:
@@ -27,7 +44,7 @@ class Config:
     SECRET_KEY = os.environ.get("SECRET_KEY") or None
     SQLALCHEMY_DATABASE_URI = _database_url()
     SQLALCHEMY_TRACK_MODIFICATIONS = False
-    SQLALCHEMY_ENGINE_OPTIONS = {"pool_pre_ping": True}
+    SQLALCHEMY_ENGINE_OPTIONS = _engine_options()
 
     # NFR-SEC-05: end the session after 60 minutes without activity.
     PERMANENT_SESSION_LIFETIME = timedelta(minutes=60)

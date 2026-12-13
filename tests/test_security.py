@@ -247,6 +247,16 @@ def test_postgres_urls_use_the_installed_driver():
     assert normalize_db_url("sqlite:///x.db") == "sqlite:///x.db"
 
 
+def test_supabase_urls_always_use_ssl():
+    from config import require_ssl_for_supabase
+
+    pooler = "postgresql+psycopg2://postgres.abc:p@aws-0-ap-southeast-1.pooler.supabase.com:5432/postgres"
+    assert require_ssl_for_supabase(pooler) == pooler + "?sslmode=require"
+    assert require_ssl_for_supabase(pooler + "?x=1") == pooler + "?x=1&sslmode=require"
+    assert require_ssl_for_supabase(pooler + "?sslmode=verify-full") == pooler + "?sslmode=verify-full"
+    assert require_ssl_for_supabase("postgresql+psycopg2://u:p@localhost/d") == "postgresql+psycopg2://u:p@localhost/d"
+
+
 def test_reset_demo_reloads_demo_data(app, world):
     from app.models import Offer, Outlet
 

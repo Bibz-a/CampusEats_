@@ -1,15 +1,19 @@
-# Render Blueprint: connect the GitHub repo in Render and it builds the Dockerfile.
+# Render Blueprint: the app runs on Render (from the Dockerfile), the database is on Supabase.
+# Steps: docs/DEPLOY.md
 services:
   - type: web
     name: campus-eats
     runtime: docker
     plan: free
+    region: singapore   # create the Supabase project in Singapore too, so the two are close
+    branch: deploy/render-supabase
     healthCheckPath: /signin
     envVars:
+      # Paste the Supabase "Session pooler" connection string when Render asks for it.
       - key: DATABASE_URL
-        fromDatabase:
-          name: campus-eats-db
-          property: connectionString
+        sync: false
+      - key: DB_POOL_SIZE
+        value: "5"
       - key: SECRET_KEY
         generateValue: true
       - key: SEED_DEMO
@@ -21,8 +25,3 @@ services:
         value: "1"
       - key: TRUST_PROXY
         value: "1"
-
-databases:
-  - name: campus-eats-db
-    plan: free
-    databaseName: campus_food
