@@ -25,10 +25,11 @@ ARRIVED = "Arrived"
 DELIVERED = "Delivered"
 COMPLETED = "Completed"
 FAILED_DELIVERY = "Failed Delivery"
+MISSED = "Missed"  # not accepted by the outlet in time; set by the system, not a person
 
 ORDER_STATUSES = [PENDING, ACCEPTED, REJECTED, CANCELLED, PREPARING, READY,
-                  PICKED_UP, OUT_FOR_DELIVERY, ARRIVED, DELIVERED, COMPLETED, FAILED_DELIVERY]
-FINAL_STATUSES = {REJECTED, CANCELLED, DELIVERED, COMPLETED, FAILED_DELIVERY}
+                  PICKED_UP, OUT_FOR_DELIVERY, ARRIVED, DELIVERED, COMPLETED, FAILED_DELIVERY, MISSED]
+FINAL_STATUSES = {REJECTED, CANCELLED, DELIVERED, COMPLETED, FAILED_DELIVERY, MISSED}
 RIDER_ACTIVE_STATUSES = {PICKED_UP, OUT_FOR_DELIVERY, ARRIVED}
 COMPLAINABLE_STATUSES = {DELIVERED, COMPLETED, FAILED_DELIVERY}
 RATEABLE_STATUSES = {DELIVERED, COMPLETED}
@@ -272,6 +273,8 @@ class Order(db.Model):
 
     @property
     def payment_label(self):
+        if Decimal(self.credit_applied or 0) > 0 and Decimal(self.total) <= 0:
+            return "Paid in full with refund credit"
         return "Cash on delivery" if self.is_delivery else "Cash at the counter"
 
 
@@ -303,7 +306,8 @@ class OrderStatusHistory(db.Model):
     status = db.Column(db.String(20), nullable=False)
     note = db.Column(db.String(200))
     changed_at = db.Column(db.DateTime, nullable=False, default=now)
-    changed_by = db.Column(db.Integer, db.ForeignKey("users.user_id"), nullable=False)
+    # Empty when the system made the change (an order Missed because nobody accepted it).
+    changed_by = db.Column(db.Integer, db.ForeignKey("users.user_id"))
 
     order = db.relationship("Order", back_populates="history")
     user = db.relationship("User")

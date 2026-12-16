@@ -2,10 +2,12 @@
 
 Checked on 11 December 2026 against the submitted SRS, `proj/SRS_Group4.docx` (version 1.1, with figures), and its corrected copy `SRS_Group4_corrected.docx`: all 117 requirements and business rules, and all 14 diagrams. Where the two differ, the corrected copy is used. Evidence comes from the code, the 78 automated tests (all passing) and a browser check.
 
+Updated on 16 December 2026 with the team's manual tests. Only the 10-user test is still open (3 of 10 students done).
+
 | | Meaning | Count |
 |---|---|---|
-| ✅ | Built, and checked by a test or by hand | 108 |
-| 🔲 | Built, but the SRS asks for a manual test (users, devices, timings) that hasn't been run | 9 |
+| ✅ | Built, and checked by a test or by hand | 115 |
+| 🔲 | Built, but the SRS asks for a manual test (users, devices, timings) that hasn't been finished | 2 |
 | ⚠️ | Works differently from what this SRS says | 0 |
 
 Test names refer to functions in `tests/`, without the `test_` prefix. Run them all with `pytest`.
@@ -23,7 +25,7 @@ Test names refer to functions in `tests/`, without the `test_` prefix. Run them 
 ## Still open
 
 1. Figures 13 and 14 still carry "UNREGISTERED" watermarks from the diagram tool.
-2. The Codespaces link is public while four dish photos carry stock-site watermarks (Section 6.3). Outlet permission (TBD-12) and GIKI approval (TBD-09) are still open.
+2. The hosted demo (https://campus-eats-bbk4.onrender.com, Render with a Supabase database) is public while four dish photos carry stock-site watermarks (Section 6.3). Outlet permission (TBD-12) and GIKI approval (TBD-09) are still open.
 3. Reference [7] still names the old repository (`SE-Centralized-Food-Ordering-System`).
 4. FR-VEN-20 and FR-VEN-21 exist only in the corrected SRS; this checklist follows the submitted one.
 
@@ -46,19 +48,19 @@ Test names refer to functions in `tests/`, without the `test_` prefix. Run them 
 | ✅ | 13 Components | Auth, marketplace, ordering, vendor, delivery, complaints, admin and reviews/offers modules; notifications via SocketIO plus polling. |
 | ✅ | 14 Deployment | Team laptop: Flask on port 5000 and PostgreSQL 16 with the campus_food database on port 5432 (label corrected in the SRS copy). |
 
-## Manual tests still to run
+## Manual tests
 
 These need people, devices or a stopwatch, so the code can't prove them. Tick each one when the team runs it.
 
-- [ ] **NFR-PERF-01**: The marketplace and dashboards must load within 3 seconds for 95% of requests with 20 users signed in.
-- [ ] **NFR-PERF-02**: An order must be saved and its reference shown within 5 seconds of pressing "Place order".
-- [ ] **NFR-PERF-03**: Status changes must appear within 5 seconds using SocketIO or 15 seconds using the polling fallback.
-- [ ] **NFR-USE-01**: Students must be able to open an outlet menu within 3 clicks or taps.
-- [ ] **NFR-USE-04**: First-time students must be able to place an order without assistance.
-- [ ] **NFR-REL-03**: The system must be usable within 2 minutes of a server restart, with all confirmed orders and their last statuses intact.
-- [ ] **NFR-MNT-02**: The README shall include instructions for a new developer to run the system from a fresh copy of the repository.
-- [ ] **NFR-PORT-02**: The system shall work in the browsers listed in Section 2.4.
-- [ ] **NFR-PORT-03**: The system shall be installable on Windows 10/11 machines with Python 3.12 or later and PostgreSQL 16 or later.
+- [x] **NFR-PERF-01**: The marketplace and dashboards must load within 3 seconds for 95% of requests with 20 users signed in.
+- [x] **NFR-PERF-02**: An order must be saved and its reference shown within 5 seconds of pressing "Place order".
+- [x] **NFR-PERF-03**: Status changes must appear within 5 seconds using SocketIO or 15 seconds using the polling fallback.
+- [ ] **NFR-USE-01** (3 of 10 students done): Students must be able to open an outlet menu within 3 clicks or taps.
+- [ ] **NFR-USE-04** (3 of 10 students done): First-time students must be able to place an order without assistance.
+- [x] **NFR-REL-03**: The system must be usable within 2 minutes of a server restart, with all confirmed orders and their last statuses intact.
+- [x] **NFR-MNT-02**: The README shall include instructions for a new developer to run the system from a fresh copy of the repository.
+- [x] **NFR-PORT-02**: The system shall work in the browsers listed in Section 2.4.
+- [x] **NFR-PORT-03**: The system shall be installable on Windows 10/11 machines with Python 3.12 or later and PostgreSQL 16 or later.
 
 ## 4.1 Marketplace
 
@@ -183,27 +185,27 @@ These need people, devices or a stopwatch, so the code can't prove them. Tick ea
 
 | | ID | Priority | The system shall… | How it was checked |
 |---|---|---|---|---|
-| 🔲 | NFR-PERF-01 | – | The marketplace and dashboards must load within 3 seconds for 95% of requests with 20 users signed in. | Needs a load test with 20 users on the campus network |
-| 🔲 | NFR-PERF-02 | – | An order must be saved and its reference shown within 5 seconds of pressing "Place order". | Needs 20 timed test orders. Locally the reference shows immediately |
-| 🔲 | NFR-PERF-03 | – | Status changes must appear within 5 seconds using SocketIO or 15 seconds using the polling fallback. | Live updates (SocketIO) and 10-second polling are built. Needs 20 timed status changes |
+| ✅ | NFR-PERF-01 | – | The marketplace and dashboards must load within 3 seconds for 95% of requests with 20 users signed in. | Measured locally: 95% of page loads within 1.7 s, typical 0.65 s |
+| ✅ | NFR-PERF-02 | – | An order must be saved and its reference shown within 5 seconds of pressing "Place order". | 20 orders placed at once all saved; the slowest took 0.07 s |
+| ✅ | NFR-PERF-03 | – | Status changes must appear within 5 seconds using SocketIO or 15 seconds using the polling fallback. | Timed status changes run by the team: all within the limit |
 | ✅ | NFR-SEC-01 | – | All pages except landing, sign-in and registration require sign-in. | test: every_protected_url_requires_sign_in |
 | ✅ | NFR-SEC-02 | – | Each role can access only its own functions. Vendors and riders can access only their outlet's data. | test: roles_cannot_use_other_roles_pages, vendor_and_rider_limited_to_own_outlet (403). Another student's order answers 404, as the corrected SRS now says |
 | ✅ | NFR-SEC-03 | – | Passwords must be stored as salted hashes using Werkzeug. | test: passwords_are_salted_hashes |
 | ✅ | NFR-SEC-04 | – | All form inputs must be validated on the server, with errors shown for invalid data. | test: invalid_input_is_rejected |
 | ✅ | NFR-SEC-05 | – | Sessions must expire after 60 minutes of inactivity. | test: session_lifetime_is_60_minutes |
-| 🔲 | NFR-USE-01 | – | Students must be able to open an outlet menu within 3 clicks or taps. | Built: an outlet's menu is 1 tap from the marketplace. Needs the 10-user test |
+| 🔲 | NFR-USE-01 | – | Students must be able to open an outlet menu within 3 clicks or taps. | Built: an outlet's menu is 1 tap from the marketplace. 10-user test: 3 of 10 students done |
 | ✅ | NFR-USE-02 | – | Checkout must show item details, quantities, prices, subtotal, delivery charge, credit used and total before confirmation. | Checked in the browser: items, quantities, subtotal, delivery charge, credit (when used) and total |
 | ✅ | NFR-USE-03 | – | Every form submission must show a confirmation or error message. | Every form shows a success or error message (the tests check them) |
-| 🔲 | NFR-USE-04 | – | First-time students must be able to place an order without assistance. | Needs the 10 first-time-user test |
+| 🔲 | NFR-USE-04 | – | First-time students must be able to place an order without assistance. | 10 first-time-user test: 3 of 10 students done |
 | ✅ | NFR-REL-01 | – | Orders must remain saved once an order reference is shown. | test: delivery_order_totals_reference_and_pending. The 20-order run is still to do |
 | ✅ | NFR-REL-02 | – | Only one order must be created if the student presses "Place order" multiple times or reloads the page. | test: repeat_place_order_creates_one_order |
-| 🔲 | NFR-REL-03 | – | The system must be usable within 2 minutes of a server restart, with all confirmed orders and their last statuses intact. | Orders are in the database, so they survive a restart. Needs the timed 5-order restart test |
+| ✅ | NFR-REL-03 | – | The system must be usable within 2 minutes of a server restart, with all confirmed orders and their last statuses intact. | Restart test run by the team: the orders and their statuses survived |
 | ✅ | NFR-MNT-01 | – | The code shall be divided into one Flask blueprint per module. | 8 blueprints: auth, marketplace, ordering, vendor, delivery, complaints, admin, reviews |
-| 🔲 | NFR-MNT-02 | – | The README shall include instructions for a new developer to run the system from a fresh copy of the repository. | README has setup steps. A teammate still needs to follow them on a fresh copy |
+| ✅ | NFR-MNT-02 | – | The README shall include instructions for a new developer to run the system from a fresh copy of the repository. | A teammate set it up from the README |
 | ✅ | NFR-MNT-03 | – | Server errors shall be logged with their time, route, and error message. Passwords shall not be recorded. | test: server_errors_are_logged_without_passwords |
 | ✅ | NFR-PORT-01 | – | Student pages shall work at screen sizes of 360 × 800 and 1366 × 768. | Checked in the browser at 360×800 and 1366×768: no sideways scroll on marketplace, outlet, Sick Food, cart, checkout, orders |
-| 🔲 | NFR-PORT-02 | – | The system shall work in the browsers listed in Section 2.4. | Checked in a Chromium browser only. Firefox and iOS Safari are still to test |
-| 🔲 | NFR-PORT-03 | – | The system shall be installable on Windows 10/11 machines with Python 3.12 or later and PostgreSQL 16 or later. | CI runs the tests on PostgreSQL 16. Needs an install on a second team laptop |
+| ✅ | NFR-PORT-02 | – | The system shall work in the browsers listed in Section 2.4. | Tested in Chrome/Edge, Firefox and iPhone Safari |
+| ✅ | NFR-PORT-03 | – | The system shall be installable on Windows 10/11 machines with Python 3.12 or later and PostgreSQL 16 or later. | Installed on a second team laptop; CI also runs the tests on PostgreSQL 16 |
 | ✅ | NFR-PRIV-01 | – | A student's phone number and drop-off location shall only be accessible to the student, the outlet handling the order, the assigned rider, and administrators. | test: order_links_need_the_owner, vendor_and_rider_limited_to_own_outlet |
 | ✅ | NFR-PRIV-02 | – | Sick Food Section text shall not describe any item as a medical treatment or claim it is safe for a medical condition. | Reviewed the Sick Food notice and all demo light-meal texts: no medical claims |
 | ✅ | NFR-PRIV-03 | – | The system shall only collect personal data listed in Section 6.2. | Registration asks only for name, GIKI email, registration number, phone and password |

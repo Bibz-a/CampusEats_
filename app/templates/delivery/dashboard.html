@@ -28,7 +28,7 @@
     <dt>Student</dt><dd>{{ o.student.name }}</dd>
     <dt>Phone</dt><dd><a href="tel:{{ o.contact_phone }}">{{ o.contact_phone }}</a></dd>
     <dt>Drop-off</dt><dd><strong>{{ o.drop_off }}</strong></dd>
-    <dt>Collect</dt><dd class="price">{{ o.total|pkr }} cash</dd>
+    <dt>Collect</dt><dd class="price">{% if o.total > 0 %}{{ o.total|pkr }} cash{% else %}Nothing, paid with credit{% endif %}</dd>
   </dl>
   {{ order_lines(o) }}
 {% endmacro %}

@@ -77,7 +77,7 @@ def test_every_protected_url_requires_sign_in(client, app, world):
 def test_roles_cannot_use_other_roles_pages(client, app, world):
     """NFR-SEC-02: other roles' URLs answer 403."""
     prefixes = {
-        "student": ("/marketplace", "/outlets", "/sick-food", "/search", "/cart", "/checkout", "/orders", "/complaints"),
+        "student": ("/marketplace", "/outlets", "/sick-food", "/search", "/cart", "/checkout", "/orders", "/complaints", "/profile"),
         "vendor": ("/vendor",),
         "rider": ("/rider",),
         "admin": ("/admin",),

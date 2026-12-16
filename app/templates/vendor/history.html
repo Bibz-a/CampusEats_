@@ -27,7 +27,7 @@
           <td>{{ o.student.name }}</td>
           <td class="small">{% for li in o.items %}{{ li.quantity }}× {{ li.item_name }}{% if not loop.last %}, {% endif %}{% endfor %}</td>
           <td>{{ o.fulfilment|capitalize }}</td>
-          <td class="mono">{{ o.total|pkr }}</td>
+          <td class="mono">{{ o.total|pkr }}{% if o.credit_applied > 0 %}<div class="meta">+ {{ o.credit_applied|pkr }} credit</div>{% endif %}</td>
           <td>{{ status(o.status) }}</td>
         </tr>
       {% endfor %}

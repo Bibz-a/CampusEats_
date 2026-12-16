@@ -10,7 +10,7 @@ from sqlalchemy.exc import IntegrityError
 
 from ..extensions import db
 from ..models import (ACCEPTED, ARRIVED, CANCELLED, COMPLETED, DELIVERED, FAILED_DELIVERY,
-                      OUT_FOR_DELIVERY, PENDING, PICKED_UP, PREPARING, READY, REJECTED,
+                      MISSED, OUT_FOR_DELIVERY, PENDING, PICKED_UP, PREPARING, READY, REJECTED,
                       RIDER_ACTIVE_STATUSES, CreditBalance, Delivery, MenuItem, Order, OrderItem,
                       OrderStatusHistory, Outlet, User)
 from ..timeutil import now
@@ -205,8 +205,6 @@ def place_order(student, cart, data, token):
         contact_phone = form.phone("contact_phone", "Contact phone")
     when = form.choice("when", "Order time", ("now", "later"))
     scheduled = validate_schedule(outlet, when, data.get("scheduled_time"), form) if when == "later" else None
-    if not form.checkbox("confirm_payment"):
-        form.add_error("confirm_payment", "Confirm that you will pay in cash.")
     use_credit = form.checkbox("use_credit")
 
     if not form.ok:
@@ -272,6 +270,38 @@ def cancel_order(order, student):
     db.session.commit()
     notify.order_status_changed(order)
     return order
+
+
+# --- Orders nobody accepted --------------------------------------------------
+
+def miss_unaccepted_orders(after=timedelta(hours=2)):
+    """Mark Pending orders that the outlet hasn't accepted in time as Missed.
+
+    The clock starts when the order is placed; a scheduled order also gets until its
+    scheduled time. Each order is locked and checked again first, so a vendor who
+    accepts at the last moment wins. Returns the orders that were changed."""
+    current = now()
+    due = (Order.query.filter(Order.status == PENDING, Order.placed_at <= current - after,
+                              db.or_(Order.scheduled_for.is_(None), Order.scheduled_for <= current))
+           .with_entities(Order.order_id).all())
+    missed = []
+    for (order_id,) in due:
+        order = lock_order(order_id)
+        if order is None or order.status != PENDING:
+            db.session.rollback()
+            continue
+        minutes = int(after.total_seconds() // 60)
+        order.status = MISSED
+        order.updated_at = current
+        db.session.add(OrderStatusHistory(order=order, status=MISSED, changed_by=None, changed_at=current,
+                                          note=f"Not accepted by the outlet within {minutes // 60} h"
+                                               if minutes % 60 == 0 else
+                                               f"Not accepted by the outlet within {minutes} min"))
+        _return_credit(order, money(order.credit_applied))
+        db.session.commit()
+        notify.order_status_changed(order)
+        missed.append(order)
+    return missed
 
 
 # --- Vendor ---------------------------------------------------------------

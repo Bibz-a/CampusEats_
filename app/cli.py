@@ -10,6 +10,29 @@ from .extensions import db
 from .models import MenuItem, Offer, Outlet, User
 from .timeutil import now
 
+def _upgrade_existing_tables():
+    """create_all() never changes a table that already exists, so bring older databases up to date:
+    allow the Missed status, and history rows with no user (changes made by the system)."""
+    from sqlalchemy import text
+
+    from .models import ORDER_STATUSES, _quoted
+    if db.engine.dialect.name == "postgresql":
+        with db.engine.begin() as conn:
+            rule = conn.execute(text("SELECT pg_get_constraintdef(oid) FROM pg_constraint "
+                                     "WHERE conname = 'ck_order_status'")).scalar()
+            if rule is not None and "Missed" not in rule:
+                conn.execute(text("ALTER TABLE orders DROP CONSTRAINT ck_order_status"))
+                conn.execute(text("ALTER TABLE orders ADD CONSTRAINT ck_order_status "
+                                  f"CHECK (status IN ({_quoted(ORDER_STATUSES)}))"))
+            conn.execute(text("ALTER TABLE order_status_history ALTER COLUMN changed_by DROP NOT NULL"))
+    elif db.engine.dialect.name == "sqlite":
+        with db.engine.connect() as conn:
+            table = conn.execute(text("SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'orders'")).scalar()
+        if table and "Missed" not in table:
+            click.echo("This database file was made by an older version and can't store Missed orders. "
+                       "Run reset-demo to rebuild it (this deletes its data).")
+
+
 def demo_password():
     """Local default is demo1234; a hosted deployment must set DEMO_PASSWORD to something secret."""
     return os.environ.get("DEMO_PASSWORD") or "demo1234"
@@ -20,6 +43,7 @@ def register(app):
     def init_db():
         """Create all tables (safe to run more than once)."""
         db.create_all()
+        _upgrade_existing_tables()
         click.echo("Database tables are ready.")
 
     @app.cli.command("create-admin")
@@ -62,6 +86,20 @@ def register(app):
                 changed += 1
         db.session.commit()
         click.echo(f"Photos updated on {changed} menu item(s).")
+
+    @app.cli.command("seed-sample")
+    def seed_sample():
+        """Add sample students, riders and two weeks of orders, complaints and reviews."""
+        from .sample_data import already_loaded, populate
+        db.create_all()
+        if Outlet.query.count() == 0:
+            seed()
+        if already_loaded():
+            click.echo("Sample data is already loaded; nothing added. Run reset-demo first to start over.")
+            return
+        click.echo(populate(demo_password()))
+        click.echo("Sample students sign in as u2024101@giki.edu.pk ... u2024110@giki.edu.pk "
+                   "with the demo password.")
 
     @app.cli.command("reset-demo")
     @click.option("--yes", is_flag=True, help="Skip the confirmation prompt.")

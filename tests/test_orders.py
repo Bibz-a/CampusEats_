@@ -62,12 +62,15 @@ def test_delivery_requires_drop_off_and_phone(client, world):
     assert Order.query.count() == 0
 
 
-def test_payment_must_be_confirmed(client, world):
+def test_checkout_needs_no_payment_tick_and_shows_the_cash_notice(client, world):
     login(client, world["users"]["student"])
     add(client, world["items"]["burger"])
-    r = place(client, confirm_payment="")
-    assert "Confirm that you will pay in cash." in r.get_data(as_text=True)
-    assert Order.query.count() == 0
+    page = client.get("/checkout").get_data(as_text=True)
+    assert "confirm_payment" not in page
+    assert "Please pay the rider once they are here." in page
+    assert "Missed payments are reported to the admin" in page
+    assert place(client).status_code == 302
+    assert Order.query.count() == 1
 
 
 def test_repeat_place_order_creates_one_order(client, world):
@@ -75,7 +78,7 @@ def test_repeat_place_order_creates_one_order(client, world):
     login(client, world["users"]["student"])
     add(client, world["items"]["burger"])
     token = checkout_token(client)
-    data = {"token": token, "fulfilment": "pickup", "when": "now", "confirm_payment": "on"}
+    data = {"token": token, "fulfilment": "pickup", "when": "now"}
     responses = [client.post("/checkout", data=data) for _ in range(3)]
     assert all(r.status_code == 302 for r in responses)
     assert Order.query.count() == 1
@@ -89,7 +92,7 @@ def test_order_refused_if_item_became_unavailable(client, world):
     token = checkout_token(client)
     world["items"]["burger"].is_available = False
     db.session.commit()
-    r = client.post("/checkout", data={"token": token, "fulfilment": "pickup", "when": "now", "confirm_payment": "on"})
+    r = client.post("/checkout", data={"token": token, "fulfilment": "pickup", "when": "now"})
     assert "Burger is no longer available" in r.get_data(as_text=True)
     assert Order.query.count() == 0
 
@@ -100,7 +103,7 @@ def test_order_refused_if_outlet_paused(client, world):
     token = checkout_token(client)
     world["a"].is_paused = True
     db.session.commit()
-    r = client.post("/checkout", data={"token": token, "fulfilment": "pickup", "when": "now", "confirm_payment": "on"})
+    r = client.post("/checkout", data={"token": token, "fulfilment": "pickup", "when": "now"})
     assert "paused" in r.get_data(as_text=True)
     assert Order.query.count() == 0
 
@@ -525,9 +528,9 @@ def test_charge_change_during_checkout_is_not_billed_silently(client, world):
     outlet.delivery_charge = Decimal("90")  # the vendor raises it while the student is on the page
     db.session.commit()
     r = client.post("/checkout", data={"token": token, "fulfilment": "delivery", "when": "now", "drop_off": "Hostel 3",
-                                      "contact_phone": "03001234567", "confirm_payment": "on", "charge_seen": "40.00"})
+                                      "contact_phone": "03001234567", "charge_seen": "40.00"})
     assert "changed its delivery charge to Rs 90" in r.get_data(as_text=True)
     assert Order.query.count() == 0
     r = client.post("/checkout", data={"token": token, "fulfilment": "delivery", "when": "now", "drop_off": "Hostel 3",
-                                      "contact_phone": "03001234567", "confirm_payment": "on", "charge_seen": "90.00"})
+                                      "contact_phone": "03001234567", "charge_seen": "90.00"})
     assert r.status_code == 302 and latest_order().delivery_charge == Decimal("90.00")

@@ -88,10 +88,12 @@
   <div class="summary-row"><span>Delivery charge</span><span class="mono">{{ order.delivery_charge|pkr }}</span></div>
   {% endif %}
   {% if order.credit_applied > 0 %}
-  <div class="summary-row"><span>Refund credit</span><span class="mono">− {{ order.credit_applied|pkr }}</span></div>
+  <div class="summary-row"><span>Paid with credit</span><span class="mono">− {{ order.credit_applied|pkr }}</span></div>
   {% endif %}
   <div class="summary-row total"><span>Pay in cash</span><span class="price">{{ order.total|pkr }}</span></div>
 {% endmacro %}
+
+{% macro payment(order) %}{% if order.credit_applied > 0 and order.total <= 0 %}Paid in full with credit{% elif order.credit_applied > 0 %}{{ order.credit_applied|pkr }} credit + {{ order.total|pkr }} cash{% else %}Cash{% endif %}{% endmacro %}
 
 {% macro timeline(order) %}
   <ol class="timeline">
