@@ -43,7 +43,9 @@ GitHub allows at most one scheduled run every 5 minutes and sometimes starts the
 
 Signing in
 
-Open the campus-eats service on Render, then Environment. DEMO_PASSWORD shows the password for every demo account. The emails are the same as in the README, for example admin@demo.local and student@giki.edu.pk.
+Our live site: https://campus-eats-bbk4.onrender.com
+
+The demo accounts get their password once, when the app first loads the demo data. On the first start that is the DEMO_PASSWORD shown under Environment on Render. Changing DEMO_PASSWORD later does not change the accounts; to use a new password, reset the data as described below. The emails are the same as in the README, for example admin@demo.local and student@giki.edu.pk.
 
 
 Updating the site
@@ -63,14 +65,28 @@ Four bundled dish photos carry stock-site watermarks. Replace them before sharin
 
 To see the data, open Supabase, then Table Editor.
 
-To start over with fresh demo data, run reset-demo from your own laptop against the Supabase database. This deletes every order, account and outlet on the live site.
+To start over with fresh demo data, or to change the demo password, run reset-demo from your own laptop against the Supabase database. This deletes every order, account and outlet on the live site. Render doesn't need a redeploy afterwards.
 
-1. Open a terminal in the project folder.
+1. Open PowerShell in the project folder.
 2. Point it at Supabase:
    $env:DATABASE_URL = "<the string from Part 1, step 7>"
-3. Use the same demo password as Render:
-   $env:DEMO_PASSWORD = "<DEMO_PASSWORD from Render>"
+3. Choose the password every demo account will use:
+   $env:DEMO_PASSWORD = "<the password you want>"
 4. Run:
    .venv\Scripts\flask --app wsgi reset-demo
-   It asks you to confirm before deleting anything.
-5. Close the terminal afterwards, so later commands don't hit the live database by mistake.
+   It asks you to confirm before deleting anything. Type y.
+5. Optional: add two weeks of sample orders, complaints and reviews with the same password:
+   .venv\Scripts\flask --app wsgi seed-sample
+   (This command is on the main branch.)
+6. Disconnect the terminal from Supabase, so later commands don't hit the live database by mistake:
+   Remove-Item Env:DATABASE_URL
+
+
+If the deploy fails
+
+Open the campus-eats service on Render, then Logs, and look at the last red lines.
+
+"password authentication failed": the password in DATABASE_URL is wrong. Reset the database password in Supabase (Project Settings, then Database) to letters and numbers only, put it in the string in place of [YOUR-PASSWORD] with no brackets, save it under Environment on Render, then Manual Deploy.
+"Tenant or user not found": copy the Session pooler string again. The user must look like postgres.abcdxyz, not just postgres.
+"Network is unreachable": you used the Direct connection. Use the Session pooler string (pooler.supabase.com, port 5432).
+The site works but the demo password is refused: see Signing in above.
