@@ -182,7 +182,11 @@ document.addEventListener("change", function (e) {
     set("sum-credit", "− " + fmt(applied));
     set("sum-total", fmt(gross - applied));
     const cr = document.getElementById("row-credit"); if (cr) cr.hidden = applied === 0;
-    set("pay-method", delivery ? "Cash on delivery: pay the rider when the order arrives." : "Cash at the counter: pay when you collect the order.");
+    const nothingToPay = gross - applied <= 0;
+    set("pay-method", nothingToPay ? "Your refund credit covers this order, so there is nothing to pay."
+      : delivery ? "Cash on delivery. Please pay the rider once they are here."
+      : "Cash at the counter. Please pay when you collect the order.");
+    const warn = document.getElementById("pay-warning"); if (warn) warn.hidden = nothingToPay;
   }
   form.addEventListener("change", update);
   update();

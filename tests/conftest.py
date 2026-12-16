@@ -103,7 +103,7 @@ def checkout_token(client):
 
 def place(client, fulfilment="delivery", **overrides):
     data = {"token": checkout_token(client), "fulfilment": fulfilment, "when": "now",
-            "drop_off": "Hostel 7, Room 12", "contact_phone": "03001112222", "confirm_payment": "on"}
+            "drop_off": "Hostel 7, Room 12", "contact_phone": "03001112222"}
     data.update(overrides)
     return client.post("/checkout", data=data)
 

@@ -7,7 +7,7 @@ from flask_login import current_user
 from sqlalchemy import func
 
 from ..extensions import db
-from ..models import (COMPLETED, DELIVERED, FINAL_STATUSES, PENDING, PREPARING, READY,
+from ..models import (COMPLETED, DELIVERED, FINAL_STATUSES, MISSED, PENDING, PREPARING, READY,
                       Complaint, MenuItem, Order, User)
 from ..security import role_required, safe_next
 from ..services import orders as svc
@@ -59,7 +59,8 @@ def orders():
     active = (Order.query.filter(Order.outlet_id == outlet.outlet_id, Order.status.notin_(FINAL_STATUSES))
               .order_by(Order.placed_at.desc()).all())
     since = now() - timedelta(hours=3)
-    recent = (Order.query.filter(Order.outlet_id == outlet.outlet_id, Order.status.in_(FINAL_STATUSES),
+    # Missed orders (not accepted in time) leave the board; they stay in History.
+    recent = (Order.query.filter(Order.outlet_id == outlet.outlet_id, Order.status.in_(FINAL_STATUSES - {MISSED}),
                                  Order.updated_at >= since)
               .order_by(Order.updated_at.desc()).all())
     riders = svc.available_riders(outlet.outlet_id)

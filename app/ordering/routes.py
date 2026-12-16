@@ -1,5 +1,6 @@
 """Ordering component: cart, checkout, placement, tracking, cancellation, history (F2)."""
 import secrets
+from datetime import timedelta
 from decimal import Decimal
 
 from flask import Blueprint, abort, flash, jsonify, redirect, render_template, request, session, url_for
@@ -7,9 +8,11 @@ from flask_login import current_user
 from sqlalchemy import func
 
 from ..extensions import db
-from ..models import (ARRIVED, FINAL_STATUSES, READY, Complaint, MenuItem, Order)
+from ..models import (ARRIVED, FINAL_STATUSES, MISSED, READY, Complaint, MenuItem, Order)
 from ..security import role_required
 from ..services import orders as svc
+from ..services.orders import money
+from ..timeutil import now
 from ..validation import Form
 
 bp = Blueprint("ordering", __name__)
@@ -178,7 +181,9 @@ def checkout():
         if not lines or outlet is None:
             flash("Your cart is empty.", "info")
             return redirect(url_for("marketplace.index"))
-        form = Form({"fulfilment": "delivery", "when": "now", "contact_phone": current_user.phone})
+        # Refund credit is used by default; the student can untick it to keep it for later.
+        form = Form({"fulfilment": "delivery", "when": "now", "contact_phone": current_user.phone,
+                     "use_credit": "on"})
         form.values.update(form.data)
         session["checkout_token"] = secrets.token_urlsafe(24)
 
@@ -206,6 +211,33 @@ def my_orders():
     active = [o for o in orders if o.status not in FINAL_STATUSES]
     past = [o for o in orders if o.status in FINAL_STATUSES]
     return render_template("ordering/orders.html", active=active, past=past)
+
+
+@bp.route("/profile")
+@role_required("student")
+def profile():
+    """The student's account: details, refund credit at every outlet, and a summary of orders."""
+    from ..models import (COMPLETED, DELIVERED, FAILED_DELIVERY, CreditBalance, Outlet, Refund)
+    uid = current_user.user_id
+    balances = {row.outlet_id: row.balance for row in CreditBalance.query.filter_by(student_id=uid)}
+    outlets = Outlet.query.order_by(Outlet.name).all()
+    credits = [(o, money(balances.get(o.outlet_id))) for o in outlets
+               if o.is_active or balances.get(o.outlet_id)]
+    orders = Order.query.filter_by(student_id=uid).all()
+    done = [o for o in orders if o.status in (DELIVERED, COMPLETED)]
+    refunds = (Refund.query.join(Complaint).filter(Complaint.student_id == uid)
+               .order_by(Refund.approved_at.desc()).all())
+    summary = {
+        "orders": len(orders),
+        "active": sum(o.status not in FINAL_STATUSES for o in orders),
+        "done": len(done),
+        "cash_paid": sum((money(o.total) for o in done), money(0)),
+        "credit_used": sum((money(o.credit_applied) for o in done), money(0)),
+        "not_completed": sum(o.status in (FAILED_DELIVERY, MISSED) for o in orders),
+        "complaints": Complaint.query.filter_by(student_id=uid).count(),
+    }
+    return render_template("ordering/profile.html", credits=credits, total_credit=sum((c for _, c in credits), money(0)),
+                           summary=summary, refunds=refunds)
 
 
 @bp.route("/orders/<ref>")
@@ -242,6 +274,12 @@ def live():
         .filter(Order.student_id == uid).one()
     c_max = db.session.query(func.max(Complaint.updated_at)).filter(Complaint.student_id == uid).scalar()
     alerts = []
+    for o in (Order.query.filter(Order.student_id == uid, Order.status == MISSED,
+                                 Order.updated_at >= now() - timedelta(hours=24)).all()):
+        alerts.append({"key": f"{o.reference}-missed",
+                       "message": f"{o.outlet.name} didn't accept order {o.reference} in time, so it was "
+                                  "cancelled. You haven't been charged.",
+                       "url": url_for("ordering.order_detail", ref=o.reference)})
     for o in Order.query.filter(Order.student_id == uid, Order.status.in_([READY, ARRIVED])).all():
         if o.status == READY and o.fulfilment == "pickup":
             alerts.append({"key": f"{o.reference}-ready",

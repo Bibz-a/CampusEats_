@@ -44,11 +44,11 @@
 
       <div class="panel">
         <h2 class="h3 mb-3">Payment</h2>
-        <p id="pay-method" class="mb-3">{% if f == "delivery" %}Cash on delivery: pay the rider when the order arrives.{% else %}Cash at the counter: pay when you collect the order.{% endif %}</p>
         {% if credit > 0 %}
           {{ checkbox(form, "use_credit", "Use my refund credit at " ~ outlet.name ~ " (" ~ (credit|pkr) ~ " available)") }}
         {% endif %}
-        {{ checkbox(form, "confirm_payment", "I will pay the total in cash.", cls="mb-0") }}
+        <p id="pay-method" class="mb-2">{% if f == "delivery" %}Cash on delivery. Please pay the rider once they are here.{% else %}Cash at the counter. Please pay when you collect the order.{% endif %}</p>
+        <p id="pay-warning" class="small mb-0">Missed payments are reported to the admin, and your account might be deactivated.</p>
       </div>
     </div>
 

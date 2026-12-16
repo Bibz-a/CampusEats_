@@ -385,7 +385,7 @@ h4, h5, .h4, .h5 { font-family: var(--display); font-stretch: 85%; font-weight: 
 .status-accepted, .status-preparing { background: var(--blue-soft); color: var(--blue); border-color: var(--blue); }
 .status-ready, .status-picked-up, .status-out-for-delivery, .status-arrived, .status-under-review { background: var(--blue); color: #fff; }
 .status-delivered, .status-completed, .status-resolved { background: #dff3e6; color: var(--green); border-color: var(--green); }
-.status-rejected, .status-cancelled, .status-failed-delivery { background: #fde3e1; color: var(--red); border-color: var(--red); }
+.status-rejected, .status-cancelled, .status-failed-delivery, .status-missed { background: #fde3e1; color: var(--red); border-color: var(--red); }
 .status-open { background: var(--yellow); color: var(--ink); border-color: var(--ink); }
 
 .timeline { list-style: none; padding: 0; margin: 0; }

@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_macros.html" import csrf, status, order_lines, totals, empty, outlet_state %}
+{% from "_macros.html" import csrf, status, order_lines, totals, payment, empty, outlet_state %}
 {% block title %}Orders{% endblock %}
 {% block autorefresh %}1{% endblock %}
 {% block content %}
@@ -38,6 +38,7 @@
           {% if o.is_delivery %}<dt>Drop-off</dt><dd>{{ o.drop_off }}</dd><dt>Phone</dt><dd>{{ o.contact_phone }}</dd>{% endif %}
           <dt>Time</dt><dd>{% if o.scheduled_for %}<strong>Scheduled for {{ o.scheduled_for|hm }}</strong>{% else %}Now{% endif %}</dd>
           {% if o.prep_minutes %}<dt>Estimate</dt><dd>{{ o.prep_minutes }} min</dd>{% endif %}
+          <dt>Payment</dt><dd>{% if o.credit_applied > 0 %}<strong>{{ payment(o) }}</strong>{% else %}{{ payment(o) }}{% endif %}</dd>
         </dl>
         {{ order_lines(o) }}
         <div class="divider"></div>

@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+{% from "_macros.html" import empty %}
+{% block title %}My profile{% endblock %}
+{% block content %}
+<div class="page-head"><h1>My profile</h1></div>
+
+<div class="row g-3 mb-4">
+  <div class="col-6 col-md-3"><div class="stat"><div class="n">{{ total_credit|pkr }}</div><div class="l">Refund credit</div></div></div>
+  <div class="col-6 col-md-3"><a class="stat d-block text-decoration-none" href="{{ url_for('ordering.my_orders') }}"><div class="n">{{ summary.orders }}</div><div class="l">Orders placed</div></a></div>
+  <div class="col-6 col-md-3"><div class="stat"><div class="n">{{ summary.done }}</div><div class="l">Received</div></div></div>
+  <div class="col-6 col-md-3"><div class="stat"><div class="n">{{ summary.cash_paid|pkr }}</div><div class="l">Paid in cash</div></div></div>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-5">
+    <div class="panel mb-4">
+      <h2 class="h3 mb-3">Account</h2>
+      <dl class="kv mb-0">
+        <dt>Name</dt><dd>{{ current_user.name }}</dd>
+        <dt>Email</dt><dd>{{ current_user.email }}</dd>
+        {% if current_user.reg_no %}<dt>Reg. no.</dt><dd>{{ current_user.reg_no }}</dd>{% endif %}
+        <dt>Phone</dt><dd>{{ current_user.phone }}</dd>
+        <dt>Joined</dt><dd>{{ current_user.created_at|dt }}</dd>
+      </dl>
+    </div>
+    <div class="panel">
+      <h2 class="h3 mb-3">Orders</h2>
+      <dl class="kv mb-0">
+        <dt>Active now</dt><dd>{{ summary.active }}</dd>
+        <dt>Received</dt><dd>{{ summary.done }}</dd>
+        <dt>Not completed</dt><dd>{{ summary.not_completed }} <span class="meta">(failed delivery or missed)</span></dd>
+        <dt>Paid in cash</dt><dd class="mono">{{ summary.cash_paid|pkr }}</dd>
+        <dt>Paid with credit</dt><dd class="mono">{{ summary.credit_used|pkr }}</dd>
+        <dt>Complaints</dt><dd><a href="{{ url_for('complaints.mine') }}">{{ summary.complaints }}</a></dd>
+      </dl>
+    </div>
+  </div>
+
+  <div class="col-lg-7">
+    <div class="panel mb-4">
+      <h2 class="h3 mb-1">Refund credit by outlet</h2>
+      <p class="meta mb-3">Credit can only be spent at the outlet that gave it. It is used at checkout.</p>
+      <div class="table-wrap">
+        <table class="table mb-0">
+          <thead><tr><th>Outlet</th><th class="text-end">Credit</th></tr></thead>
+          <tbody>
+            {% for outlet, amount in credits %}
+              <tr>
+                <td>{% if outlet.is_active %}<a href="{{ url_for('marketplace.outlet', outlet_id=outlet.outlet_id) }}">{{ outlet.name }}</a>{% else %}{{ outlet.name }}{% endif %}</td>
+                <td class="text-end mono{% if amount > 0 %} fw-bold{% endif %}">{{ amount|pkr }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2 class="h3 mb-3">Refunds</h2>
+      {% if refunds %}
+        <div class="table-wrap">
+          <table class="table mb-0">
+            <thead><tr><th>Order</th><th>Outlet</th><th>How</th><th class="text-end">Amount</th></tr></thead>
+            <tbody>
+              {% for r in refunds %}
+                {% set o = r.complaint.order %}
+                <tr>
+                  <td><a class="mono" href="{{ url_for('ordering.order_detail', ref=o.reference) }}">{{ o.reference }}</a><div class="meta">{{ r.approved_at|dt }}</div></td>
+                  <td>{{ o.outlet.name }}</td>
+                  <td>{% if r.method == "credit" %}Outlet credit{% else %}Cash{% if not r.is_paid %} <span class="meta">(not paid yet)</span>{% endif %}{% endif %}</td>
+                  <td class="text-end mono">{{ r.amount|pkr }}</td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        {{ empty("No refunds yet.") }}
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

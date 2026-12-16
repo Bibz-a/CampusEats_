@@ -65,6 +65,11 @@ class Config:
     # Students must register with an address on this domain (data dictionary: users.email).
     STUDENT_EMAIL_DOMAIN = os.environ.get("STUDENT_EMAIL_DOMAIN", "giki.edu.pk")
 
+    # Pending orders the outlet hasn't accepted after this long become Missed.
+    MISSED_AFTER_MINUTES = int(os.environ.get("MISSED_AFTER_MINUTES", 120))
+    # How often (at most) a request runs that check.
+    MISSED_CHECK_SECONDS = 60
+
 
 class TestConfig(Config):
     TESTING = True

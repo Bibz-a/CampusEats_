@@ -1,6 +1,9 @@
 import logging
 import os
 import secrets
+import threading
+import time
+from datetime import timedelta
 from urllib.parse import urlsplit
 from decimal import Decimal
 from logging.handlers import RotatingFileHandler
@@ -81,6 +84,27 @@ def create_app(config_class=Config):
     @app.before_request
     def keep_session_alive():
         session.permanent = True  # PERMANENT_SESSION_LIFETIME applies (NFR-SEC-05)
+
+    missed_check = {"at": None, "lock": threading.Lock()}
+
+    @app.before_request
+    def miss_late_orders():
+        """Pending orders nobody accepted in time become Missed. Checked on page visits
+        (the student and vendor pages poll every 10 seconds), at most once a minute."""
+        if request.endpoint == "static":
+            return
+        stamp = time.monotonic()
+        with missed_check["lock"]:
+            last = missed_check["at"]
+            if last is not None and stamp - last < app.config["MISSED_CHECK_SECONDS"]:
+                return
+            missed_check["at"] = stamp
+        from .services.orders import miss_unaccepted_orders
+        try:
+            miss_unaccepted_orders(timedelta(minutes=app.config["MISSED_AFTER_MINUTES"]))
+        except Exception:  # never let this check break the page itself
+            db.session.rollback()
+            app.logger.exception("Could not mark late orders as Missed")
 
     @app.after_request
     def security_headers(response):

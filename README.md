@@ -1,9 +1,11 @@
 Campus Eats - GIKI Group 4 campus food ordering and delivery system
 
-How to run it on your computer. Pick option A or option B.
+Live demo: https://campus-eats-bbk4.onrender.com (ask the team for the demo password)
+
+How to run it on your computer. Pick option A, B or C.
 
 
-Option A: with Docker (easiest)
+Option A: with Docker
 
 1. Install Docker Desktop and open it.
 2. Download this project and open a terminal in its folder.
@@ -14,7 +16,7 @@ Option A: with Docker (easiest)
 7. To stop it, press Ctrl+C, then run: docker compose down
 
 
-Option B: with Python only
+Option B: with Python only (no database to install)
 
 1. Install Python 3.12 or newer.
 2. Download this project and open a terminal in its folder.
@@ -26,38 +28,71 @@ Option B: with Python only
 8. Open http://localhost:5000 in your browser.
 9. To stop it, press Ctrl+C. Next time, only step 7 is needed.
 
-This uses a simple local database file. To use PostgreSQL instead, set DATABASE_URL before step 5, for example:
-$env:DATABASE_URL = "postgresql://postgres:yourpassword@localhost:5432/campus_food"
+This keeps the data in a local file (instance/campus_food.db).
+
+
+Option C: with PostgreSQL (what we use for the demo)
+
+1. Install Python 3.12 or newer and PostgreSQL 16 or newer.
+2. In pgAdmin, create an empty database called campus_food.
+3. Do steps 2 to 4 of option B.
+4. Run: .\start_demo.ps1 -Reset
+   It asks for your PostgreSQL password, loads the demo data and sample orders, and starts the site.
+5. Open http://localhost:5000 in your browser.
+6. Next time, run .\start_demo.ps1 without -Reset to keep the data that is already there.
+
+If Windows blocks the script, run this once first: Set-ExecutionPolicy -Scope CurrentUser RemoteSigned
 
 
 Signing in
 
-Every demo account uses the password demo1234
+Every demo account uses the password demo1234 on your computer.
 
 Administrator: admin@demo.local
-Vendor: vendor.raju@demo.local (also vendor.ayaan, vendor.hotspicy, vendor.gikcafe)
-Rider: rider.hotspicy@demo.local (also rider.raju)
+Vendors: vendor.raju@demo.local, vendor.ayaan@demo.local, vendor.hotspicy@demo.local, vendor.gikcafe@demo.local
+Riders: rider.hotspicy@demo.local, rider.raju@demo.local
 Student: student@giki.edu.pk
 
-To start over with fresh demo data, run: .venv\Scripts\flask --app wsgi reset-demo
+With the sample data (option C, or the seed-sample command below) there are also:
+Students: u2024101@giki.edu.pk to u2024110@giki.edu.pk
+Riders: rider.ayaan@demo.local, rider.gikcafe@demo.local, rider2.raju@demo.local
+
+
+Demo data commands
+
+Load sample orders, complaints, refunds and reviews: .venv\Scripts\flask --app wsgi seed-sample
+It adds 10 students, 3 riders, 52 orders, 6 complaints, 2 refunds and 19 reviews. Running it again adds nothing.
+
+Start over with fresh demo data: .venv\Scripts\flask --app wsgi reset-demo
+This deletes everything in the database the terminal points at.
 
 
 Opening it on a phone
 
-Both devices must be on the same Wi-Fi. Option A already allows this. For option B, run $env:HOST = "0.0.0.0" before step 7. Then open http://<your laptop's IP>:5000 on the phone, and allow port 5000 through Windows Firewall if asked.
+Both devices must be on the same Wi-Fi. Option A already allows this. For options B and C, run $env:HOST = "0.0.0.0" before starting. Then open http://<your laptop's IP>:5000 on the phone, and allow port 5000 through Windows Firewall if asked.
+
+
+The hosted version
+
+The live demo runs on Render, with the database on Supabase. Both are free plans. The setup is on the branch deploy/render-supabase; the steps are in docs/DEPLOY.md on that branch.
+A GitHub Action (Keep Render awake) opens the site every 10 minutes so it doesn't fall asleep. It needs the repository variable RENDER_URL.
 
 
 Running the tests
 
 Run: .venv\Scripts\pip install pytest
 Run: .venv\Scripts\python -m pytest
+All 78 tests should pass. GitHub runs them again on every push.
 
 
 If something goes wrong
 
 "relation does not exist": run the init-db command again.
-Can't sign in: check the password, or reset the demo data.
+Can't sign in: check the password. After 5 wrong tries, sign-in is locked for 15 minutes. If the password is wrong everywhere, run reset-demo.
+Signed out by itself: sessions end after 60 minutes without use.
 Port 5000 already in use: close the other program using it, or set $env:PORT = "5001" and open localhost:5001.
+start_demo.ps1 says it can't connect: check the password, and that PostgreSQL is running and has a database called campus_food.
+The hosted site is slow to open: it may have been asleep. Wait up to a minute and reload.
 
 
 SEM 5 Software Engineering project by Labiba Ahmad, Maimoona Saboor and Qurat ul Ain Ahmed. Demo menus and prices are sample data. Some dish photos come from stock sites and carry watermarks; replace them before making the site public.
