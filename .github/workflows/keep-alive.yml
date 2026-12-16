@@ -1,0 +1,31 @@
+# Keeps the Render app awake by opening its home page every 10 minutes.
+# Render's free plan sleeps after 15 idle minutes, and the home page also reads
+# the database, so the Supabase project counts as active too.
+#
+# Setup: Settings > Secrets and variables > Actions > Variables tab >
+# New repository variable, name RENDER_URL, value e.g. https://campus-eats.onrender.com
+# Without that variable the job skips itself.
+#
+# GitHub runs scheduled jobs only from the default branch (main), and 5 minutes
+# is the shortest interval it allows. Runs can start a few minutes late.
+name: Keep Render awake
+
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+
+jobs:
+  ping:
+    if: vars.RENDER_URL != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Open the home page
+        env:
+          URL: ${{ vars.RENDER_URL }}
+        run: |
+          # A sleeping app can take up to a minute to wake, so allow 90 seconds.
+          code=$(curl -s -o /dev/null -w "%{http_code}" --max-time 90 --retry 2 --retry-delay 10 "$URL/")
+          echo "Status: $code"
+          test "$code" = "200"
