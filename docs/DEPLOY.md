@@ -29,6 +29,18 @@ Part 2: put the app on Render
 The app creates its tables and loads the demo data on Supabase by itself on the first start.
 
 
+Part 3: keep it awake
+
+The free Render service sleeps after about 15 minutes with no visitors. A GitHub Action on the main branch (.github/workflows/keep-alive.yml) opens the site every 10 minutes so it stays awake. The home page also reads the database, so Supabase doesn't pause either.
+
+1. On GitHub, open the CampusEats_ repository, then Settings.
+2. Click Secrets and variables, then Actions, then the Variables tab.
+3. Click New repository variable. Name: RENDER_URL. Value: your Render link, for example https://campus-eats.onrender.com (no slash at the end).
+4. Open the Actions tab, click Keep Render awake, then Run workflow, to check it works. A green tick means the site answered.
+
+GitHub allows at most one scheduled run every 5 minutes and sometimes starts them a few minutes late, so every 10 minutes is a safe choice. Running all month uses about 744 of Render's 750 free hours. To stop the pings, delete the RENDER_URL variable.
+
+
 Signing in
 
 Open the campus-eats service on Render, then Environment. DEMO_PASSWORD shows the password for every demo account. The emails are the same as in the README, for example admin@demo.local and student@giki.edu.pk.
@@ -41,9 +53,9 @@ Push to the deploy/render-supabase branch. Render rebuilds and restarts by itsel
 
 Things to know
 
-The free Render service sleeps after about 15 minutes with no visitors. The first visit after that takes up to a minute, so open the site a few minutes before a demo.
+Without the Part 3 ping, the free Render service sleeps after about 15 minutes with no visitors, and the first visit after that takes up to a minute. Even with it, open the site once a few minutes before a demo.
 
-The free Supabase project pauses after about a week with no activity. If that happens, open it on supabase.com and click Restore.
+The free Supabase project pauses after about a week with no activity. The ping prevents this, but if it happens, open it on supabase.com and click Restore.
 
 Dish photos that vendors upload are saved on Render, not Supabase, and the free plan loses them when the app restarts. The photos that come with the app are not affected.
 
