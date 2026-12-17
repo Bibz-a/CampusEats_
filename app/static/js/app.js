@@ -222,7 +222,8 @@ document.addEventListener("change", function (e) {
       track.appendChild(copy);
     });
   }
-  let step = 0, base = 0, center = 0, timer = null, paused = false, moving = false;
+  let step = 0, base = 0, center = 0, timer = null, hovered = false, focused = false, moving = false;
+  const canHover = window.matchMedia("(hover: hover) and (pointer: fine)").matches;
 
   function measure() {
     const kids = track.children;
@@ -241,31 +242,53 @@ document.addEventListener("change", function (e) {
     clearTimeout(timer);
     timer = setTimeout(advance, PAUSE);
   }
+  // Finish a slide when the browser has actually finished drawing it, not on a fixed timer,
+  // so a busy moment (an image still loading) can't make the cards jump.
+  function finish() {
+    if (!moving) return;
+    clearTimeout(timer);
+    track.appendChild(track.firstElementChild);
+    place(base, false);
+    void track.offsetWidth;
+    mark(center);
+    moving = false;
+    schedule();
+  }
   function advance() {
-    if (paused || document.hidden) { schedule(); return; }
+    if (hovered || focused || document.hidden) { schedule(); return; }
     moving = true;
     mark(center + 1);
     place(base - step, true);
-    timer = setTimeout(function () {
-      track.appendChild(track.firstElementChild);
-      place(base, false);
-      void track.offsetWidth;
-      mark(center);
-      moving = false;
-      schedule();
-    }, MOVE);
+    timer = setTimeout(finish, MOVE + 500);  // fallback if transitionend never fires
   }
+  track.addEventListener("transitionend", function (e) {
+    if (e.target === track && e.propertyName === "transform") finish();
+  });
   function reset() {
     if (moving) return;
     measure(); place(base, false); mark(center);
   }
-  slider.addEventListener("mouseenter", function () { paused = true; });
-  slider.addEventListener("mouseleave", function () { paused = false; });
-  slider.addEventListener("focusin", function () { paused = true; });
-  slider.addEventListener("focusout", function () { paused = false; });
+  // Pause while a mouse is over the cards. Touch screens fire mouseenter on a tap but never
+  // mouseleave, which used to stop the slider for good, so they don't pause on touch.
+  if (canHover) {
+    slider.addEventListener("mouseenter", function () { hovered = true; });
+    slider.addEventListener("mouseleave", function () { hovered = false; });
+  }
+  // Pause for keyboard users only, and never stay paused after coming back to the page.
+  slider.addEventListener("focusin", function (e) { focused = e.target.matches(":focus-visible"); });
+  slider.addEventListener("focusout", function () { focused = false; });
+  window.addEventListener("pageshow", function (e) {
+    if (!e.persisted) return;  // back button restored the page: drop any half-finished slide
+    hovered = false; focused = false; moving = false;
+    reset(); schedule();
+  });
   window.addEventListener("resize", reset);
+  // Start once the visible cards' pictures are ready, so the first slides don't stutter.
+  const imgs = Array.from(track.querySelectorAll("img")).slice(0, 8);
+  const ready = Promise.all(imgs.map(function (img) { return img.decode ? img.decode().catch(function () {}) : null; }));
+  const wait = new Promise(function (done) { setTimeout(done, 4000); });  // don't wait forever on a slow network
+  Promise.race([ready, wait]).then(function () { reset(); schedule(); });
   reset();
-  schedule();
 })();
 
 /* Fade sections in as they scroll into view. */
