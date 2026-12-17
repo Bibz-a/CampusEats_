@@ -23,7 +23,7 @@
       <li class="dish">
         <a href="{{ url_for('marketplace.outlet', outlet_id=s.outlet.outlet_id) }}">
           {% if s.offer %}<span class="dish-tag">{{ s.offer }}</span>{% endif %}
-          <img src="{{ url_for('static', filename='img/food/' ~ s.image) }}" alt="" loading="lazy" width="720" height="720">
+          <img src="{{ url_for('static', filename='img/food/' ~ s.image) }}" alt="" decoding="async" width="720" height="720">
           <span class="dish-name">{{ s.label }}</span>
           <span class="dish-meta"><span class="dish-price">{% if s.many %}<small>from</small> {% endif %}{{ s.item.current_price|pkr }}{% if s.item.special %} <s>{{ s.item.price|pkr }}</s>{% endif %}</span><span class="dish-outlet">{{ s.outlet.name }}</span></span>
         </a>
