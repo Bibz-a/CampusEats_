@@ -1,0 +1,6 @@
+2026-12-20 03:00:42  pytest  87 passed in 23.13s
+2026-12-20 03:01:17  pytest  87 passed in 17.41s
+2026-12-20 03:01:37  pytest  5 passed in 1.28s
+2026-12-20 03:02:28  speed   PERF-01 page loads: n=400, median 169 ms, 95th 513 ms, max 674 ms, status codes [200], within 3 s: 400/400 (100%), took 4.4 s in total
+2026-12-20 03:02:28  speed   PERF-02 Place order to reference: n=20, median 366 ms, 95th 547 ms, max 660 ms, references shown: 20/20, distinct: 20, within 5 s: 20/20
+2026-12-20 03:03:02  pytest  87 passed in 30.04s

@@ -28,7 +28,7 @@ jobs:
         with:
           python-version: "3.12"
           cache: pip
-      - run: pip install -r requirements.txt pytest
+      - run: pip install -r backend/requirements.txt pytest
       - name: Tests on SQLite
         run: pytest
       - name: Tests on PostgreSQL 16
@@ -63,7 +63,7 @@ jobs:
       - name: Push to GitHub Container Registry
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         run: |
-          IMAGE=ghcr.io/$(echo "${{ github.repository }}" | tr '[:upper:]' '[:lower:]')
+          IMAGE=ghcr.io/$(echo "${{ github.repository_owner }}" | tr '[:upper:]' '[:lower:]')/campuseats
           echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
           docker tag campus-eats:ci "$IMAGE:latest"
           docker tag campus-eats:ci "$IMAGE:${{ github.sha }}"

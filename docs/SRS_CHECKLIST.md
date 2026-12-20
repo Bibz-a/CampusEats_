@@ -10,7 +10,7 @@ Updated on 16 December 2026 with the team's manual tests. Only the 10-user test 
 | 🔲 | Built, but the SRS asks for a manual test (users, devices, timings) that hasn't been finished | 2 |
 | ⚠️ | Works differently from what this SRS says | 0 |
 
-Test names refer to functions in `tests/`, without the `test_` prefix. Run them all with `pytest`.
+Test names refer to functions in `backend/tests/`, without the `test_` prefix. Run them all with `pytest`.
 
 ## Changes made on 11 December 2026
 
@@ -185,8 +185,8 @@ These need people, devices or a stopwatch, so the code can't prove them. Tick ea
 
 | | ID | Priority | The system shall… | How it was checked |
 |---|---|---|---|---|
-| ✅ | NFR-PERF-01 | – | The marketplace and dashboards must load within 3 seconds for 95% of requests with 20 users signed in. | Measured locally: 95% of page loads within 1.7 s, typical 0.65 s |
-| ✅ | NFR-PERF-02 | – | An order must be saved and its reference shown within 5 seconds of pressing "Place order". | 20 orders placed at once all saved; the slowest took 0.07 s |
+| ✅ | NFR-PERF-01 | – | The marketplace and dashboards must load within 3 seconds for 95% of requests with 20 users signed in. | Measured on PostgreSQL with 20 different students at once: 95% of 400 page loads within 0.83 s, typical 0.3 s |
+| ✅ | NFR-PERF-02 | – | An order must be saved and its reference shown within 5 seconds of pressing "Place order". | 20 students pressed Place order at the same moment: all 20 saved, the slowest reference in 1.06 s |
 | ✅ | NFR-PERF-03 | – | Status changes must appear within 5 seconds using SocketIO or 15 seconds using the polling fallback. | Timed status changes run by the team: all within the limit |
 | ✅ | NFR-SEC-01 | – | All pages except landing, sign-in and registration require sign-in. | test: every_protected_url_requires_sign_in |
 | ✅ | NFR-SEC-02 | – | Each role can access only its own functions. Vendors and riders can access only their outlet's data. | test: roles_cannot_use_other_roles_pages, vendor_and_rider_limited_to_own_outlet (403). Another student's order answers 404, as the corrected SRS now says |

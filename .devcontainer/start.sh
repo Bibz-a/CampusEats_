@@ -10,12 +10,13 @@ if [ ! -s instance/demo_password ]; then
 fi
 export DEMO_PASSWORD="$(cat instance/demo_password)"
 
-flask --app wsgi init-db
-flask --app wsgi seed-demo
+flask --app backend/wsgi init-db
+flask --app backend/wsgi seed-demo
 
 echo
 echo "Campus Eats is starting on port 5000 (see the Ports tab for the link)."
 echo "Demo password for every demo account: ${DEMO_PASSWORD}"
 echo
 
+cd backend
 exec gunicorn --workers 1 --threads 50 --bind "0.0.0.0:${PORT:-5000}" --timeout 120 wsgi:app

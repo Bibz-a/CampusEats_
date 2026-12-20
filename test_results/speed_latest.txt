@@ -1,0 +1,8 @@
+CampusEats speed test, 2026-12-20 03:02:28
+Against: http://127.0.0.1:5080
+
+signed in 20 different students
+ordering dish 14 at outlet 3
+PERF-01 page loads: n=400, median 169 ms, 95th 513 ms, max 674 ms, status codes [200], within 3 s: 400/400 (100%), took 4.4 s in total
+PERF-02 Place order to reference: n=20, median 366 ms, 95th 547 ms, max 660 ms, references shown: 20/20, distinct: 20, within 5 s: 20/20
+cancelled 20 test orders

@@ -14,7 +14,7 @@ from flask_socketio import join_room
 from flask_wtf.csrf import CSRFError
 from werkzeug.exceptions import HTTPException
 
-from config import Config
+from config import Config, FRONTEND_DIR, ROOT_DIR
 
 from .extensions import csrf, db, login_manager, socketio
 from .models import IMAGE_NAME
@@ -39,7 +39,9 @@ CSP = "; ".join([
 
 
 def create_app(config_class=Config):
-    app = Flask(__name__)
+    # Pages and static files live in frontend/; local data (database, uploads, keys) in instance/ at the repo root.
+    app = Flask(__name__, template_folder=os.path.join(FRONTEND_DIR, "templates"),
+                static_folder=os.path.join(FRONTEND_DIR, "static"), instance_path=os.path.join(ROOT_DIR, "instance"))
     app.config.from_object(config_class)
     if os.environ.get("TRUST_PROXY") == "1":
         # Behind a hosting proxy: trust its X-Forwarded-* headers for scheme and host.

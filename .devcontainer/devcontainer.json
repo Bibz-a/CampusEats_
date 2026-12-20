@@ -8,7 +8,7 @@
     "SESSION_COOKIE_SECURE": "1",
     "SESSION_COOKIE_NAME": "campus_eats_codespace"
   },
-  "postCreateCommand": "pip install --no-cache-dir -r requirements.txt",
+  "postCreateCommand": "pip install --no-cache-dir -r backend/requirements.txt",
   "postAttachCommand": "bash .devcontainer/start.sh",
   "forwardPorts": [5000],
   "portsAttributes": {

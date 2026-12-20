@@ -1,6 +1,6 @@
 """Normalise food photos to 720x720 square JPEGs.
 
-Usage (needs Pillow: pip install pillow):  python tools/prepare_photos.py images app/static/img/food
+Usage (needs Pillow: pip install pillow):  python backend/tools/prepare_photos.py frontend/photo_sources frontend/static/img/food
 Add new photos to PLAN below: source file name -> (output name, mode).
 """
 import sys, os

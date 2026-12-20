@@ -1,3 +1,6 @@
+# Fixed project name: the folder name CampusEats_ would give an invalid image name.
+name: campuseats
+
 services:
   db:
     image: postgres:16-alpine

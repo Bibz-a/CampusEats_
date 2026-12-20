@@ -7,6 +7,10 @@ __pycache__
 instance
 logs
 .env
-tests
+backend/tests
+backend/tools
+frontend/photo_sources
+docs
+guides
+presentation
 *.db
-images/

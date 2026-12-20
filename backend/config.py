@@ -1,7 +1,9 @@
 import os
 from datetime import timedelta
 
-BASE_DIR = os.path.abspath(os.path.dirname(__file__))
+BACKEND_DIR = os.path.abspath(os.path.dirname(__file__))
+ROOT_DIR = os.path.dirname(BACKEND_DIR)  # the repository root
+FRONTEND_DIR = os.path.join(ROOT_DIR, "frontend")
 
 
 def normalize_db_url(url):
@@ -18,7 +20,7 @@ def normalize_db_url(url):
 def _database_url():
     url = os.environ.get("DATABASE_URL", "").strip()
     if not url:
-        return "sqlite:///" + os.path.join(BASE_DIR, "instance", "campus_food.db")
+        return "sqlite:///" + os.path.join(ROOT_DIR, "instance", "campus_food.db")
     return normalize_db_url(url)
 
 
@@ -40,9 +42,9 @@ class Config:
     REMEMBER_COOKIE_DURATION = timedelta(seconds=0)
 
     WTF_CSRF_TIME_LIMIT = None
-    LOG_DIR = os.environ.get("LOG_DIR", os.path.join(BASE_DIR, "logs"))
+    LOG_DIR = os.environ.get("LOG_DIR", os.path.join(ROOT_DIR, "logs"))
     # Vendor-uploaded menu photos. Kept outside the code so a rebuild or redeploy doesn't lose them.
-    UPLOAD_DIR = os.environ.get("UPLOAD_DIR", os.path.join(BASE_DIR, "instance", "uploads"))
+    UPLOAD_DIR = os.environ.get("UPLOAD_DIR", os.path.join(ROOT_DIR, "instance", "uploads"))
     MAX_CONTENT_LENGTH = 8 * 1024 * 1024  # largest request (a photo upload) the app will read
 
     # Students must register with an address on this domain (data dictionary: users.email).

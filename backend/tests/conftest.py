@@ -110,3 +110,71 @@ def place(client, fulfilment="delivery", **overrides):
 
 def latest_order():
     return Order.query.order_by(Order.order_id.desc()).first()
+
+
+# ---------------------------------------------------------------------------
+# Save the output of every pytest run to test_results/pytest_latest.txt
+# (overwritten each run) and add a one-line summary to test_results/history.log.
+# ---------------------------------------------------------------------------
+import io
+import os
+import sys
+
+RESULTS_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "test_results"))
+
+
+@pytest.hookimpl(trylast=True)
+def pytest_configure(config):
+    reporter = config.pluginmanager.getplugin("terminalreporter")
+    if reporter is None:
+        return
+    buffer = io.StringIO()
+    original_write = reporter._tw.write
+
+    def write_and_keep(text, **markup):
+        original_write(text, **markup)
+        buffer.write(str(text))
+
+    reporter._tw.write = write_and_keep
+    config._saved_output = buffer
+    config._started_at = datetime.now()
+    config._each_test = []
+
+
+def pytest_runtest_logreport(report):
+    config = getattr(report, "_config", None) or _CONFIG.get("config")
+    if config is None or not hasattr(config, "_each_test"):
+        return
+    # One line per test: its result comes from the call step, or from setup if setup failed or skipped it.
+    if report.when == "call" or (report.when == "setup" and report.outcome != "passed"):
+        outcome = "FAILED" if report.failed else "SKIPPED" if report.skipped else "passed"
+        config._each_test.append(f"{outcome:8} {report.duration:6.2f}s  {report.nodeid}")
+
+
+_CONFIG = {}
+
+
+@pytest.hookimpl(tryfirst=True)
+def pytest_sessionstart(session):
+    _CONFIG["config"] = session.config
+
+
+def pytest_unconfigure(config):
+    buffer = getattr(config, "_saved_output", None)
+    if buffer is None:
+        return
+    output = re.sub(r"\x1b\[[0-9;]*m", "", buffer.getvalue())  # drop terminal colours
+    lines = [line for line in output.splitlines() if line.strip()]
+    summary = lines[-1].strip("= ") if lines else "no output"
+    started = config._started_at.strftime("%Y-%m-%d %H:%M:%S")
+    os.makedirs(RESULTS_DIR, exist_ok=True)
+    with open(os.path.join(RESULTS_DIR, "pytest_latest.txt"), "w", encoding="utf-8") as f:
+        f.write(f"CampusEats pytest run, {started}\n")
+        f.write(f"Command: pytest {' '.join(config.invocation_params.args)}\n")
+        f.write(f"Python {sys.version.split()[0]}\n\n")
+        f.write(output)
+        if config._each_test:
+            f.write(f"\nEach test ({len(config._each_test)}):\n")
+            f.write("\n".join(config._each_test) + "\n")
+    with open(os.path.join(RESULTS_DIR, "history.log"), "a", encoding="utf-8") as f:
+        f.write(f"{started}  pytest  {summary}\n")

@@ -18,16 +18,16 @@ $plain = $null
 $flask = ".\.venv\Scripts\flask.exe"
 $python = ".\.venv\Scripts\python.exe"
 
-& $flask --app wsgi init-db
+& $flask --app backend/wsgi init-db
 if ($LASTEXITCODE -ne 0) {
     Write-Host "`nCould not connect to PostgreSQL. Check the password, and that PostgreSQL is running." -ForegroundColor Red
     exit 1
 }
 
 if ($Reset) {
-    & $flask --app wsgi reset-demo --yes
-    & $flask --app wsgi seed-sample
+    & $flask --app backend/wsgi reset-demo --yes
+    & $flask --app backend/wsgi seed-sample
 }
 
 Write-Host "`nUsing PostgreSQL database campus_food. Open http://localhost:5000  (Ctrl+C to stop)`n" -ForegroundColor Green
-& $python run.py
+& $python backend\run.py
