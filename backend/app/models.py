@@ -52,8 +52,13 @@ def _quoted(values):
 
 
 class User(UserMixin, db.Model):
+    """What every account has. Abstract: each account is one of the four classes below.
+
+    All four share the users table; the role column says which class a row is."""
     __tablename__ = "users"
     __table_args__ = (CheckConstraint("role IN (%s)" % _quoted(ROLES), name="ck_users_role"),)
+    # with_polymorphic loads the subclasses' columns in the same query.
+    __mapper_args__ = {"polymorphic_on": "role", "polymorphic_abstract": True, "with_polymorphic": "*"}
 
     user_id = db.Column(db.Integer, primary_key=True)
     name = db.Column(db.String(100), nullable=False)
@@ -61,9 +66,8 @@ class User(UserMixin, db.Model):
     phone = db.Column(db.String(15), nullable=False)
     password_hash = db.Column(db.String(255), nullable=False)
     role = db.Column(db.String(10), nullable=False)
-    reg_no = db.Column(db.String(10), unique=True)
+    # The outlet that employs a vendor or rider; empty for students and administrators.
     outlet_id = db.Column(db.Integer, db.ForeignKey("outlets.outlet_id"))
-    is_available = db.Column(db.Boolean, nullable=False, default=False)
     is_active = db.Column(db.Boolean, nullable=False, default=True)
     created_at = db.Column(db.DateTime, nullable=False, default=now)
 
@@ -83,6 +87,29 @@ class User(UserMixin, db.Model):
     def role_label(self):
         return {"student": "Student", "vendor": "Vendor",
                 "rider": "Rider", "admin": "Administrator"}[self.role]
+
+
+class Student(User):
+    __mapper_args__ = {"polymorphic_identity": "student"}
+
+    reg_no = db.Column(db.String(10), unique=True)
+
+
+class Vendor(User):
+    __mapper_args__ = {"polymorphic_identity": "vendor"}
+
+
+class DeliveryStaff(User):
+    __mapper_args__ = {"polymorphic_identity": "rider"}
+
+    is_available = db.Column(db.Boolean, nullable=False, default=False)
+
+
+class Administrator(User):
+    __mapper_args__ = {"polymorphic_identity": "admin"}
+
+
+USER_CLASSES = {"student": Student, "vendor": Vendor, "rider": DeliveryStaff, "admin": Administrator}
 
 
 class Outlet(db.Model):
@@ -229,11 +256,11 @@ class Order(db.Model):
     placed_at = db.Column(db.DateTime, nullable=False, default=now)
     updated_at = db.Column(db.DateTime, nullable=False, default=now)
 
-    student = db.relationship("User", foreign_keys=[student_id])
+    student = db.relationship("Student", foreign_keys=[student_id])
     outlet = db.relationship("Outlet")
     items = db.relationship("OrderItem", back_populates="order", cascade="all, delete-orphan")
-    history = db.relationship("OrderStatusHistory", back_populates="order",
-                              order_by="OrderStatusHistory.history_id", cascade="all, delete-orphan")
+    history = db.relationship("StatusChange", back_populates="order",
+                              order_by="StatusChange.history_id", cascade="all, delete-orphan")
     deliveries = db.relationship("Delivery", back_populates="order", order_by="Delivery.delivery_id")
     complaint = db.relationship("Complaint", back_populates="order", uselist=False)
     review = db.relationship("Review", back_populates="order", uselist=False)
@@ -298,7 +325,7 @@ class OrderItem(db.Model):
         return Decimal(self.unit_price) * self.quantity
 
 
-class OrderStatusHistory(db.Model):
+class StatusChange(db.Model):
     __tablename__ = "order_status_history"
 
     history_id = db.Column(db.Integer, primary_key=True)
@@ -329,7 +356,7 @@ class Delivery(db.Model):
     failure_reason = db.Column(db.String(200))
 
     order = db.relationship("Order", back_populates="deliveries")
-    rider = db.relationship("User")
+    rider = db.relationship("DeliveryStaff")
 
 
 class Complaint(db.Model):
@@ -353,7 +380,7 @@ class Complaint(db.Model):
     updated_at = db.Column(db.DateTime, nullable=False, default=now)
 
     order = db.relationship("Order", back_populates="complaint")
-    student = db.relationship("User")
+    student = db.relationship("Student")
     refund = db.relationship("Refund", back_populates="complaint", uselist=False)
 
 

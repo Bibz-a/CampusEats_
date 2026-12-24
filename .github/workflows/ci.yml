@@ -41,7 +41,6 @@ jobs:
     needs: test
     permissions:
       contents: read
-      packages: write
     steps:
       - uses: actions/checkout@v4
       - name: Build image
@@ -60,12 +59,3 @@ jobs:
           curl -fsS -o /dev/null -w "%{http_code}\n" http://localhost:5000/marketplace | grep -q 302
           docker compose logs web | tail -20
           docker compose down -v
-      - name: Push to GitHub Container Registry
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-        run: |
-          IMAGE=ghcr.io/$(echo "${{ github.repository_owner }}" | tr '[:upper:]' '[:lower:]')/campuseats
-          echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
-          docker tag campus-eats:ci "$IMAGE:latest"
-          docker tag campus-eats:ci "$IMAGE:${{ github.sha }}"
-          docker push "$IMAGE:latest"
-          docker push "$IMAGE:${{ github.sha }}"

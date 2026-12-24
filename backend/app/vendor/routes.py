@@ -8,7 +8,7 @@ from sqlalchemy import func
 
 from ..extensions import db
 from ..models import (COMPLETED, DELIVERED, FINAL_STATUSES, MISSED, PENDING, PREPARING, READY,
-                      Complaint, MenuItem, Order, User)
+                      Complaint, DeliveryStaff, MenuItem, Order)
 from ..security import role_required, safe_next
 from ..services import orders as svc
 from ..services import photos
@@ -64,8 +64,8 @@ def orders():
                                  Order.updated_at >= since)
               .order_by(Order.updated_at.desc()).all())
     riders = svc.available_riders(outlet.outlet_id)
-    all_riders = (User.query.filter_by(role="rider", outlet_id=outlet.outlet_id, is_active=True)
-                  .order_by(User.name).all())
+    all_riders = (DeliveryStaff.query.filter_by(outlet_id=outlet.outlet_id, is_active=True)
+                  .order_by(DeliveryStaff.name).all())
     return render_template("vendor/orders.html", outlet=outlet, active=active, recent=recent,
                            riders=riders, all_riders=all_riders)
 

@@ -102,7 +102,7 @@ Running the tests
 
 Run: .venv\Scripts\pip install pytest
 Run: .venv\Scripts\python -m pytest
-All 87 tests should pass. GitHub runs them again on every push.
+All 94 tests should pass. GitHub runs them again on every push.
 
 Speed test (NFR-PERF-01 and 02), with the app running: .venv\Scripts\python backend\tools\speed_test.py http://127.0.0.1:5000
 

@@ -13,8 +13,9 @@ from decimal import Decimal
 from .extensions import db
 from .models import (ACCEPTED, ARRIVED, CANCELLED, COMPLAINT_OPEN, COMPLAINT_REJECTED, COMPLAINT_RESOLVED,
                      COMPLAINT_REVIEW, COMPLETED, DELIVERED, FAILED_DELIVERY, OUT_FOR_DELIVERY, PENDING,
-                     PICKED_UP, PREPARING, READY, REJECTED, Complaint, CreditBalance, Delivery, MenuItem, Order,
-                     OrderItem, OrderStatusHistory, Outlet, Refund, Review, User)
+                     PICKED_UP, PREPARING, READY, REJECTED, USER_CLASSES, Administrator, Complaint, CreditBalance,
+                     Delivery, DeliveryStaff, MenuItem, Order, OrderItem, Outlet, Refund, Review, StatusChange,
+                     Student, User, Vendor)
 from .services.orders import FAILURE_REASONS, _new_reference
 from .timeutil import now
 
@@ -49,8 +50,8 @@ class _Builder:
         self.rng = random.Random(42)
         self.password = password
         self.outlets = {o.name: o for o in Outlet.query.all()}
-        self.vendors = {u.outlet_id: u for u in User.query.filter_by(role="vendor").all()}
-        self.admin = User.query.filter_by(role="admin").first()
+        self.vendors = {u.outlet_id: u for u in Vendor.query.all()}
+        self.admin = Administrator.query.first()
         self.items = {}
         for item in MenuItem.query.filter_by(is_removed=False).all():
             self.items.setdefault(item.outlet_id, []).append(item)
@@ -67,11 +68,11 @@ class _Builder:
                                              role="student", reg_no=reg))
         db.session.flush()
         self.riders = {}
-        for r in User.query.filter_by(role="rider").all():
+        for r in DeliveryStaff.query.all():
             self.riders.setdefault(r.outlet_id, []).append(r)
 
-    def _user(self, **kw):
-        u = User(**kw)
+    def _user(self, role, **kw):
+        u = USER_CLASSES[role](**kw)
         u.set_password(self.password)
         db.session.add(u)
         return u
@@ -102,7 +103,7 @@ class _Builder:
     def _log(self, order, status, user, at, note=None):
         order.status = status
         order.updated_at = at
-        db.session.add(OrderStatusHistory(order=order, status=status, changed_by=user.user_id,
+        db.session.add(StatusChange(order=order, status=status, changed_by=user.user_id,
                                           changed_at=at, note=note))
 
     # --- paths through the state machine ------------------------------------
@@ -321,7 +322,7 @@ class _Builder:
 
         if credit_case:   # Credit goes into the balance, and part of it is spent on a later order.
             order, amount, decided = credit_case
-            student = db.session.get(User, order.student_id)
+            student = db.session.get(Student, order.student_id)
             outlet = db.session.get(Outlet, order.outlet_id)
             spent = Decimal("0")
             later = (decided + timedelta(days=1)).replace(hour=19, minute=10)

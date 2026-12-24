@@ -11,8 +11,8 @@ from sqlalchemy.exc import IntegrityError
 from ..extensions import db
 from ..models import (ACCEPTED, ARRIVED, CANCELLED, COMPLETED, DELIVERED, FAILED_DELIVERY,
                       MISSED, OUT_FOR_DELIVERY, PENDING, PICKED_UP, PREPARING, READY, REJECTED,
-                      RIDER_ACTIVE_STATUSES, CreditBalance, Delivery, MenuItem, Order, OrderItem,
-                      OrderStatusHistory, Outlet, User)
+                      RIDER_ACTIVE_STATUSES, CreditBalance, Delivery, DeliveryStaff, MenuItem, Order,
+                      OrderItem, Outlet, StatusChange)
 from ..timeutil import now
 from ..validation import Form
 from . import notify
@@ -71,7 +71,7 @@ def _new_reference():
 
 def _record(order, status, user, note=None):
     order.updated_at = now()
-    db.session.add(OrderStatusHistory(order=order, status=status, changed_by=user.user_id,
+    db.session.add(StatusChange(order=order, status=status, changed_by=user.user_id,
                                       note=note, changed_at=order.updated_at))
 
 
@@ -293,7 +293,7 @@ def miss_unaccepted_orders(after=timedelta(hours=2)):
         minutes = int(after.total_seconds() // 60)
         order.status = MISSED
         order.updated_at = current
-        db.session.add(OrderStatusHistory(order=order, status=MISSED, changed_by=None, changed_at=current,
+        db.session.add(StatusChange(order=order, status=MISSED, changed_by=None, changed_at=current,
                                           note=f"Not accepted by the outlet within {minutes // 60} h"
                                                if minutes % 60 == 0 else
                                                f"Not accepted by the outlet within {minutes} min"))
@@ -348,8 +348,8 @@ def advance_kitchen(order, vendor, new_status):
 
 
 def available_riders(outlet_id):
-    return (User.query.filter_by(role="rider", outlet_id=outlet_id, is_active=True, is_available=True)
-            .order_by(User.name).all())
+    return (DeliveryStaff.query.filter_by(outlet_id=outlet_id, is_active=True, is_available=True)
+            .order_by(DeliveryStaff.name).all())
 
 
 def rider_active_count(rider_id):
@@ -367,8 +367,8 @@ def assign_rider(order, vendor, rider_id):
         raise OrderError(f"A rider cannot be assigned while the order is {order.status}.")
     if order.current_delivery is not None:
         raise OrderError("This order already has a rider. Wait for the rider to respond.")
-    rider = db.session.get(User, rider_id)
-    if (rider is None or rider.role != "rider" or rider.outlet_id != vendor.outlet_id
+    rider = db.session.get(DeliveryStaff, rider_id)
+    if (rider is None or rider.outlet_id != vendor.outlet_id
             or not rider.is_active or not rider.is_available):
         raise OrderError("Choose a rider from your outlet who is marked Available.")
     delivery = Delivery(order=order, rider_id=rider.user_id, response="pending", assigned_at=now())

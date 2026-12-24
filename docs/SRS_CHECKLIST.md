@@ -35,7 +35,7 @@ Test names refer to functions in `backend/tests/`, without the `test_` prefix. R
 |---|---|---|
 | ✅ | 1 System context (Level-0 DFD) | Every data flow exists: student, vendor, rider and admin inputs and outputs. |
 | ✅ | 2 Use cases | All 16 use cases are built, including the extends: Schedule Order, Apply Refund Credit, Report Failed Delivery. |
-| ✅ | 3 Class diagram | Same classes and fields. The four user types are stored as one `users` table with a `role` column, as the ERD shows. |
+| ✅ | 3 Class diagram | Same 16 classes. Student, Vendor, DeliveryStaff and Administrator inherit from User in `backend/app/models.py`; all four are stored in one `users` table with a `role` column, as the ERD shows. |
 | ✅ | 4 ERD | All 12 tables and every column exist with the same types. The site adds a few columns: dish photo, offer dish and special price, the duplicate-order guard, and some timestamps. |
 | ✅ | 5 Sequence: place a delivery order | Same checks, one database transaction, and a `new_order` event to the vendor. |
 | ✅ | 6 Sequence: accept and assign a rider | Accept with prep time, Preparing/Ready, assign an available rider (the delivery starts as pending), or switch to pickup with the charge removed. |

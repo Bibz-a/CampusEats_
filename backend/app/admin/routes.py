@@ -7,7 +7,7 @@ from flask_login import current_user
 from sqlalchemy import func
 
 from ..extensions import db
-from ..models import COMPLAINT_OPEN, COMPLAINT_REVIEW, ORDER_STATUSES, Complaint, Order, Outlet, User
+from ..models import COMPLAINT_OPEN, COMPLAINT_REVIEW, ORDER_STATUSES, USER_CLASSES, Complaint, Order, Outlet, User
 from ..security import role_required
 from ..timeutil import now
 from ..validation import Form
@@ -114,7 +114,7 @@ def accounts():
         if email and "email" not in form.errors and User.query.filter_by(email=email).first():
             form.add_error("email", "An account with this email already exists.")
         if form.ok:
-            user = User(name=name, email=email, phone=form.values["phone"], role=role, outlet_id=outlet_id)
+            user = USER_CLASSES[role](name=name, email=email, phone=form.values["phone"], outlet_id=outlet_id)
             user.set_password(password)
             db.session.add(user)
             db.session.commit()

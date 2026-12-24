@@ -5,7 +5,7 @@ from decimal import Decimal
 from conftest import login
 from test_orders import place_delivery_order, vendor_post
 from app.extensions import db
-from app.models import CreditBalance, Order, OrderStatusHistory
+from app.models import CreditBalance, Order, StatusChange
 from app.services import orders as svc
 from app.timeutil import now
 
@@ -33,8 +33,8 @@ def test_order_not_accepted_in_two_hours_is_missed_on_next_page_visit(app, clien
     board = client.get("/vendor/").get_data(as_text=True)  # any page visit runs the check
     assert status(order) == "Missed"
     assert order.reference not in board  # gone from the vendor's order board
-    last = (OrderStatusHistory.query.filter_by(order_id=order.order_id)
-            .order_by(OrderStatusHistory.history_id.desc()).first())
+    last = (StatusChange.query.filter_by(order_id=order.order_id)
+            .order_by(StatusChange.history_id.desc()).first())
     assert last.status == "Missed" and last.changed_by is None and "2 h" in last.note
 
 
@@ -81,4 +81,4 @@ def test_running_the_check_twice_changes_nothing_more(client, world):
     age(order, 3)
     assert len(svc.miss_unaccepted_orders()) == 1
     assert svc.miss_unaccepted_orders() == []
-    assert OrderStatusHistory.query.filter_by(order_id=order.order_id, status="Missed").count() == 1
+    assert StatusChange.query.filter_by(order_id=order.order_id, status="Missed").count() == 1

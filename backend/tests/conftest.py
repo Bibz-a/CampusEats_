@@ -6,7 +6,7 @@ import pytest
 
 from app import create_app, timeutil
 from app.extensions import db
-from app.models import MenuItem, Order, Outlet, User
+from app.models import USER_CLASSES, MenuItem, Order, Outlet, User
 from config import TestConfig
 
 PASSWORD = "password123"
@@ -47,8 +47,9 @@ def client(app):
 
 
 def make_user(role, email, outlet=None, **kw):
-    u = User(name=kw.pop("name", email.split("@")[0]), email=email, phone=kw.pop("phone", "03001234567"),
-             role=role, outlet_id=outlet.outlet_id if outlet else None, **kw)
+    u = USER_CLASSES[role](name=kw.pop("name", email.split("@")[0]), email=email,
+                           phone=kw.pop("phone", "03001234567"),
+                           outlet_id=outlet.outlet_id if outlet else None, **kw)
     u.set_password(PASSWORD)
     db.session.add(u)
     db.session.commit()

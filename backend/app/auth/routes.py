@@ -3,7 +3,7 @@ from flask import Blueprint, current_app, flash, redirect, render_template, requ
 from flask_login import current_user, login_required, login_user, logout_user
 
 from ..extensions import db
-from ..models import MenuItem, Outlet, User
+from ..models import MenuItem, Outlet, Student, User
 from werkzeug.security import check_password_hash, generate_password_hash
 from ..security import home_endpoint, safe_next
 from ..services import throttle
@@ -83,10 +83,10 @@ def register():
             form.add_error("password_confirm", "Passwords do not match.")
         if "email" not in form.errors and User.query.filter_by(email=email).first():
             form.add_error("email", "An account with this email already exists.")
-        if "reg_no" not in form.errors and User.query.filter_by(reg_no=reg_no).first():
+        if "reg_no" not in form.errors and Student.query.filter_by(reg_no=reg_no).first():
             form.add_error("reg_no", "An account with this registration number already exists.")
         if form.ok:
-            user = User(name=name, email=email, reg_no=reg_no, phone=phone, role="student")
+            user = Student(name=name, email=email, reg_no=reg_no, phone=phone)
             user.set_password(password)
             db.session.add(user)
             db.session.commit()

@@ -7,7 +7,7 @@ from decimal import Decimal
 import click
 
 from .extensions import db
-from .models import MenuItem, Offer, Outlet, User
+from .models import USER_CLASSES, Administrator, MenuItem, Offer, Outlet, User
 from .timeutil import now
 
 def _upgrade_existing_tables():
@@ -58,7 +58,7 @@ def register(app):
         password = getpass.getpass("Password (8+ characters): ")
         if len(password) < 8:
             raise click.ClickException("Password must be at least 8 characters.")
-        user = User(name=name, email=email.lower(), phone=phone, role="admin")
+        user = Administrator(name=name, email=email.lower(), phone=phone)
         user.set_password(password)
         db.session.add(user)
         db.session.commit()
@@ -114,8 +114,8 @@ def register(app):
         click.echo("Demo data reloaded. Demo accounts use DEMO_PASSWORD (demo1234 if unset).")
 
 
-def _user(**kw):
-    u = User(**kw)
+def _user(role, **kw):
+    u = USER_CLASSES[role](**kw)
     u.set_password(demo_password())
     db.session.add(u)
     return u
